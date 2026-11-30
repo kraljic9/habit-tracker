@@ -8,6 +8,65 @@ const STREAK_MILESTONES = [3, 5, 10, 20, 30, 50, 75, 100];
 
 console.log('authenticateToken type:', typeof authenticateToken);
 
+// GROUP CHALLENGES ROUTES
+
+router.post('/challenges', authenticateToken, async (req, res) => {
+
+    const client = await pool.connect();
+
+    try {
+        const {group_id, title, rule_type, target_value, start_date, end_date} = req.body;
+        const allowedRules = ['completions', 'streak', 'active_days', 'volume', 'group_total'];
+        const parsedTarget = Number(target_value);
+        const start = new Date(start_date);
+        const end = new Date(end_date);
+
+        if (!group_id ||
+            !title?.trim() ||
+            !allowedRules.includes(rule_type) ||
+            !Number.isFinite(parsedTarget) ||
+            parsedTarget <= 0 ||
+            Number.isNaN(start.getTime()) ||
+            Number.isNaN(end.getTime()) ||
+            start >= end
+        ) {
+            return res.status(400).json({ message: 'Invalid or missing challenge fields' });
+        }
+
+        await client.query('BEGIN')
+
+        const insertChallenge = await client.query(
+                `INSERT INTO group_challenges (group_id, title, rule_type, target_value, start_date, end_date)
+                VALUES ($1, $2, $3, $4, $5, $6)
+                RETURNING *`,
+                [group_id, title.trim(), rule_type, parsedTarget, start.toISOString(), end.toISOString()]
+            )
+
+        const challenge = insertChallenge.rows[0];
+        
+        await client.query(
+          `INSERT INTO challenge_participants (challenge_id, user_id)
+           SELECT $1, user_id 
+           FROM group_members
+           WHERE group_id = $2
+           ON CONFLICT (challenge_id, user_id) DO NOTHING
+          `, [challenge.id, group_id]
+        )
+
+        await client.query('COMMIT');
+
+        res.status(201).json({ message: 'Challenge added successfully', challenge });
+    } catch (err) {
+        await client.query('ROLLBACK');
+        console.error(err);
+        res.status(500).json({ error: 'Failed to create group challenge' });
+  } finally {
+        client.release();
+  }
+})
+
+// GROUP ROUTES
+
 router.get('/', authenticateToken, async (req, res) => {
     try{
         
@@ -111,6 +170,8 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
         res.status(500).json({ error: 'Failed to remove user' })
     }
 })
+
+    // MILESTONES ROUTES 
 
     router.get('/milestones', authenticateToken, async (req, res) => {
         try {
@@ -306,7 +367,51 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
             res.status(500).json({ error: 'Failed to remove reaction' });
         }
         });
+
+
+    // LEADERBOARD ROUTE    
+
+    router.get('/leaderboard', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(401).json('Error user not found');
+      return;
+    }
+
+    const result = await pool.query(
+      `
+      WITH ranked_users AS (
+        SELECT
+          id,
+          name,
+          username,
+          totalstreak,
+          ROW_NUMBER() OVER (ORDER BY totalstreak DESC NULLS LAST, id ASC)::int AS rank
+        FROM users
+      )
+      SELECT id, name, username, totalstreak, rank
+      FROM ranked_users
+      WHERE rank <= 10 OR id = $1
+      ORDER BY rank ASC
+      `,
+      [userId]
+    );
+
+    res.status(200).json({
+      resultLeaderBoard: result.rows,
+      currentUserId: userId,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ error: 'Falied to fetch leaderboard data' });
+  }
+});
+
+
    
+
 
 export default router;
 
