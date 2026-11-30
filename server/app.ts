@@ -315,17 +315,38 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             [ownerId, today]
         );
         
-        const activeDaysResult = await client.query (
+        const activeDaysResult = await client.query(
             `SELECT group_challenges.id, group_challenges.target_value
-             FROM group_challenges
-             JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
-             WHERE challenge_participants.user_id = $1 
-             AND group_challenges.rule_type = 'active_days'
-             AND group_challenges.start_date <= $2
-             AND group_challenges.end_date >= $2
-             `,
-             [ownerId, today]
-        )
+            FROM group_challenges
+            JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
+            WHERE challenge_participants.user_id = $1
+            AND group_challenges.rule_type = 'active_days'
+            AND group_challenges.start_date <= $2
+            AND group_challenges.end_date >= $2`,
+            [ownerId, today]
+        );
+
+        const streakResult = await client.query(
+        `SELECT group_challenges.id, group_challenges.target_value, group_challenges.start_date, group_challenges.end_date
+        FROM group_challenges
+        JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
+        WHERE challenge_participants.user_id = $1
+        AND group_challenges.rule_type = 'streak'
+        AND group_challenges.start_date <= $2
+        AND group_challenges.end_date >= $2`,
+        [ownerId, today]
+        );
+
+        const groupResult = await client.query(
+            `SELECT group_challenges.id, group_challenges.target_value
+            FROM group_challenges
+            JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
+            WHERE challenge_participants.user_id = $1
+            AND group_challenges.rule_type = 'group_total'
+            AND group_challenges.start_date <= $2
+            AND group_challenges.end_date >= $2`,
+            [ownerId, today]
+        );
 
         // Loop over completionsResult and get the count of every completed habit in the date range
         for (const challenge of completionsResult.rows) {
@@ -353,29 +374,108 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
     }
 
     for (const challenge of activeDaysResult.rows) {
-        const countResult = await client.query(`
-            SELECT COUNT(DISTINCT habit_logs.completed_date)
+        const countResult = await client.query(
+            `SELECT COUNT(DISTINCT habit_logs.completed_date)
             FROM habit_logs
-            JOIN habits ON habit_logs ON habits.id = habit_logs.habit_id
+            JOIN habits ON habits.id = habit_logs.habit_id
             JOIN group_challenges ON group_challenges.id = $2
-            WHERE habits.userid = $1
+            WHERE habits.user_id = $1
             AND habit_logs.completed_date >= group_challenges.start_date
-            AND habit_logs.completed_date <= group_challenges.end_date,`,
-            [ownerId, challenge.id] 
+            AND habit_logs.completed_date <= group_challenges.end_date`,
+            [ownerId, challenge.id]
+        );
+
+        const currentValue = Number(countResult.rows[0].count);
+        const completedAt = currentValue >= Number(challenge.target_value) ? new Date() : null;
+
+        await client.query(
+            `UPDATE challenge_participants
+            SET current_value = $1, completed_at = $2
+            WHERE challenge_id = $3 AND user_id = $4`,
+            [currentValue, completedAt, challenge.id, ownerId]
+  );
+}
+
+        for (const challenge of streakResult.rows) {
+        const logsResult = await client.query(
+            `SELECT DISTINCT habit_logs.completed_date
+            FROM habit_logs
+            JOIN habits ON habits.id = habit_logs.habit_id
+            WHERE habits.user_id = $1
+            AND habit_logs.completed_date >= $2
+            AND habit_logs.completed_date <= $3`,
+            [ownerId, challenge.start_date, challenge.end_date]
+        );
+
+        const activeDates = new Set<string>();
+
+        for (const row of logsResult.rows) {
+            const d = row.completed_date instanceof Date 
+            ? row.completed_date
+            : new Date(row.completed_date);
+            activeDates.add(d.toLocaleDateString('en-CA'));
+        }
+
+        let currentStreak = 0;
+        let bestStreak = 0;
+
+        const toLocalDay = (val: any): Date => {
+        if (val instanceof Date) {
+            return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+        }
+        const [y, m, d] = val.slice(0, 10).split("-").map(Number);
+        return new Date(y, m - 1, d);
+        };
+
+        const cursor = toLocalDay(challenge.start_date);
+        const endDay = toLocalDay(challenge.end_date);
+        const todayDay = toLocalDay(today);
+        const endBound = endDay < todayDay ? endDay : todayDay;
+
+        while (cursor <= endBound) {
+            const key = cursor.toLocaleDateString('en-CA');
+            if (activeDates.has(key)) {
+                currentStreak += 1;
+            if (currentStreak > bestStreak) {
+                bestStreak = currentStreak;
+            }
+            } else {
+            currentStreak = 0;
+            }
+            cursor.setDate(cursor.getDate() + 1);
+            }
+            
+            const completedAt = bestStreak >= Number(challenge.target_value) ? new Date() : null;
+
+                await client.query(
+                    `UPDATE challenge_participants
+                    SET current_value = $1, completed_at = $2
+                    WHERE challenge_id = $3 AND user_id = $4`,
+                    [bestStreak, completedAt, challenge.id, ownerId]
+            );
+        }
+
+        for (const challenge of groupResult.rows) {
+            const countResult = await client.query(
+            `SELECT COUNT(*)
+            FROM habit_logs
+            JOIN habits ON habits.id = habit_logs.habit_id
+            JOIN group_challenges ON group_challenges.id = $2
+            WHERE habit_logs.completed_date >= group_challenges.start_date
+            AND habit_logs.completed_date <= group_challenges.end_date`,
+            [challenge.id]
+            )
+
+            const currentValue = Number(countResult.rows[0].count);
+            const completedAt = currentValue >= Number(challenge.target_value) ? new Date() : null
+
+            await client.query(`
+                UPDATE challenge_participants
+                SET current_value = $1 completed_at = $2
+                WHERE challenge_id = $3 AND user_id = $4
+            `, [currentValue, completedAt, challenge.id, ownerId]
         )
-
-        const currentValue = Number(countResult.rows[0]);
-        const completedAt = currentValue >= Number(challenge.target_value) ? new Date() : null
-
-        await client.query(`
-            UPDATE challenge_participants
-            SET current_value = $1  AND completed_at = $2
-            WHERE challenge_id = $3 user_id = $4
-            `, [currentValue, completedAt, challenge.id, ownerId]       
-         )
-    }
-
-
+        }
 
         await client.query('COMMIT');
 
