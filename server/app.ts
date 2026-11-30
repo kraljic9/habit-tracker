@@ -9,6 +9,7 @@ import { authenticateToken } from './auth.js';
 import analyticsRouter from './analytics.ts'
 import communityRouter from './community.ts'
 import { syncUserTotalStreak } from './analytics.ts';
+import { Client } from 'pg';
 
 const app = express();
 const PORT = 5000;
@@ -182,9 +183,13 @@ app.get('/api/habits', authenticateToken, async (req, res) => {
 // PATCH habits streak
 
 app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
+
+    const client = await pool.connect()
+    
     try {
+        await client.query('BEGIN')
         const habitId = req.params.id;
-        const habitResult = await pool.query(`SELECT * FROM habits WHERE id = $1`, [habitId]);
+        const habitResult = await client.query(`SELECT * FROM habits WHERE id = $1`, [habitId]);
 
         if (habitResult.rows.length === 0) {
             res.status(404).send('Habit not found');
@@ -205,6 +210,7 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
         let finalIsComplete = false;
         let updatedMetric: any = habit.metric;
 
+
         const addRowTxt = `
             INSERT INTO habit_logs (habit_id, completed_date) VALUES ($1, $2);
         `;
@@ -221,11 +227,11 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             if (finalIsComplete && !wasCompleted) {
                 newStreak += 1;
                 newLastCompleted = today;
-                await pool.query(addRowTxt, values);
+                await client.query(addRowTxt, values);
             } else if (!finalIsComplete && wasCompleted) {
                 newStreak = Math.max(0, newStreak - 1);
                 newLastCompleted = null;
-                await pool.query(removeRowTxt, values);
+                await client.query(removeRowTxt, values);
             }
 
             updatedMetric = {
@@ -243,11 +249,11 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             if (finalIsComplete && !wasCompleted) {
                 newStreak += 1;
                 newLastCompleted = today;
-                await pool.query(addRowTxt, values);
+                await client.query(addRowTxt, values);
             } else if (!finalIsComplete && wasCompleted) {
                 newStreak = Math.max(0, newStreak - 1);
                 newLastCompleted = null;
-                await pool.query(removeRowTxt, values);
+                await client.query(removeRowTxt, values);
             }
 
             updatedMetric = {
@@ -267,11 +273,11 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             if (finalIsComplete && !wasCompleted) {
                 newStreak += 1;
                 newLastCompleted = today;
-                await pool.query(addRowTxt, values);
+                await client.query(addRowTxt, values);
             } else if (!finalIsComplete && wasCompleted) {
                 newStreak = Math.max(0, newStreak - 1);
                 newLastCompleted = null;
-                await pool.query(removeRowTxt, values);
+                await client.query(removeRowTxt, values);
             }
 
             updatedMetric = {
@@ -281,7 +287,7 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             };
         }
 
-        const updateResult = await pool.query(
+        const updateResult = await client.query(
             `UPDATE habits
              SET iscomplete = $1,
                  streak = $2,
@@ -293,13 +299,59 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             [finalIsComplete, newStreak, newLastCompleted, today, JSON.stringify(updatedMetric), habitId]
         );
 
+
         const ownerId = Number((habit as any).userid);
         await syncUserTotalStreak(ownerId);
+
+        // Return table of group challenges id and target value
+        const challengesResult = await client.query(
+            `SELECT group_challenges.id, group_challenges.target_value
+            FROM group_challenges
+            JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
+            WHERE challenge_participants.user_id = $1
+            AND group_challenges.rule_type = 'completions'
+            AND group_challenges.start_date <= $2
+            AND group_challenges.end_date >= $2`,
+            [ownerId, today]
+        );
+        
+        // Loop over challengesResult and get the count of every completed habit in the date range
+        for (const challenge of challengesResult.rows) {
+        const countResult = await client.query(
+            `SELECT COUNT(*)
+            FROM habit_logs
+            JOIN habits ON habits.id = habit_logs.habit_id
+            JOIN group_challenges ON group_challenges.id = $2
+            WHERE habits.userid = $1
+            AND habit_logs.completed_date >= group_challenges.start_date
+            AND habit_logs.completed_date <= group_challenges.end_date`,
+            [ownerId, challenge.id]
+        );
+
+        // Get curent count and create a completed date if current count is more than target value
+        const currentValue = Number(countResult.rows[0].count);
+        const completedAt = currentValue >= Number(challenge.target_value) ? new Date() : null;
+
+        await client.query(
+            `UPDATE challenge_participants
+            SET current_value = $1, completed_at = $2
+            WHERE challenge_id = $3 AND user_id = $4`,
+            [currentValue, completedAt, challenge.id, ownerId]
+        );
+    }
+        await client.query('COMMIT');
 
         res.status(201).json(updateResult.rows[0]);
     } catch (err: any) {
         console.error("PATCH Error:", err.message);
+        try {
+            await client.query('ROLLBACK');
+        } catch (rbErr: any) {
+            console.error("ROLLBACK Error:", rbErr.message);
+        }
         res.status(500).send('Server Error');
+    } finally {
+        client.release();
     }
 });
 
