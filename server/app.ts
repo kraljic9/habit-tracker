@@ -303,8 +303,8 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
         const ownerId = Number((habit as any).userid);
         await syncUserTotalStreak(ownerId);
 
-        // Return table of group challenges id and target value
-        const challengesResult = await client.query(
+        // Return table of group challenges id and target value rule_type completions
+        const completionsResult = await client.query(
             `SELECT group_challenges.id, group_challenges.target_value
             FROM group_challenges
             JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
@@ -315,8 +315,20 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             [ownerId, today]
         );
         
-        // Loop over challengesResult and get the count of every completed habit in the date range
-        for (const challenge of challengesResult.rows) {
+        const activeDaysResult = await client.query (
+            `SELECT group_challenges.id, group_challenges.target_value
+             FROM group_challenges
+             JOIN challenge_participants ON challenge_participants.challenge_id = group_challenges.id
+             WHERE challenge_participants.user_id = $1 
+             AND group_challenges.rule_type = 'active_days'
+             AND group_challenges.start_date <= $2
+             AND group_challenges.end_date >= $2
+             `,
+             [ownerId, today]
+        )
+
+        // Loop over completionsResult and get the count of every completed habit in the date range
+        for (const challenge of completionsResult.rows) {
         const countResult = await client.query(
             `SELECT COUNT(*)
             FROM habit_logs
@@ -339,6 +351,32 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
             [currentValue, completedAt, challenge.id, ownerId]
         );
     }
+
+    for (const challenge of activeDaysResult.rows) {
+        const countResult = await client.query(`
+            SELECT COUNT(DISTINCT habit_logs.completed_date)
+            FROM habit_logs
+            JOIN habits ON habit_logs ON habits.id = habit_logs.habit_id
+            JOIN group_challenges ON group_challenges.id = $2
+            WHERE habits.userid = $1
+            AND habit_logs.completed_date >= group_challenges.start_date
+            AND habit_logs.completed_date <= group_challenges.end_date,`,
+            [ownerId, challenge.id] 
+        )
+
+        const currentValue = Number(countResult.rows[0]);
+        const completedAt = currentValue >= Number(challenge.target_value) ? new Date() : null
+
+        await client.query(`
+            UPDATE challenge_participants
+            SET current_value = $1  AND completed_at = $2
+            WHERE challenge_id = $3 user_id = $4
+            `, [currentValue, completedAt, challenge.id, ownerId]       
+         )
+    }
+
+
+
         await client.query('COMMIT');
 
         res.status(201).json(updateResult.rows[0]);
