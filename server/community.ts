@@ -16,7 +16,7 @@ router.post('/challenges', authenticateToken, async (req, res) => {
 
     try {
         const {group_id, title, rule_type, target_value, start_date, end_date} = req.body;
-        const allowedRules = ['completions', 'streak', 'active_days', 'volume', 'group_total'];
+        const allowedRules = ['completions', 'streak', 'active_days', 'group_total'];
         const parsedTarget = Number(target_value);
         const start = new Date(start_date);
         const end = new Date(end_date);
