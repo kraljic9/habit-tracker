@@ -208,26 +208,49 @@ router.post('/:groupId', authenticateToken, async (req, res) => {
     )
 
 router.delete('/:groupId', authenticateToken, async(req, res) => {
+
+    const client = await pool.connect();
+
     try{
         const userId = req.user?.userId;
         const groupId = req.params.groupId;
 
-        const result = await pool.query(`
+        await client.query('BEGIN')
+
+        await client.query(`
+            DELETE FROM challenge_participants 
+            WHERE user_id = $1
+            AND challenge_id IN (
+                SELECT id 
+                FROM group_challenges
+                WHERE id = $2
+            )
+            `, [userId, groupId])
+
+        const result = await client.query(`
             DELETE FROM group_members WHERE user_id = $1 AND group_id = $2 
             `, [userId, groupId]
         )
 
         if (result.rowCount === 0) {
-            res.status(401).json({ error: 'Unauthorized' })
-            return;
+            return res.status(401).json({ error: 'Unauthorized' })
         }
+        
+        await client.query('COMMIT');
 
         res.status(200).json({ message: 'Left group successfully' })
-    } catch(err) {
-        console.error(err);
-        res.status(500).json({ error: 'Failed to remove user' })
-    }
-})
+    } catch (err: any) {
+                console.error("Leave group error:", err.message);
+            try {
+                await client.query('ROLLBACK');
+            } catch (rbErr: any) {
+                console.error("ROLLBACK Error:", rbErr.message);
+            }
+                res.status(500).send('Server Error');
+            } finally {
+            client.release();
+            }}
+)
 
     // MILESTONES ROUTES 
 
