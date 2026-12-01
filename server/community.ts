@@ -10,6 +10,42 @@ console.log('authenticateToken type:', typeof authenticateToken);
 
 // GROUP CHALLENGES ROUTES
 
+ router.get(`/challenges`, authenticateToken, async (req, res) => {
+        try {
+
+            const userId = req.user?.userId;
+
+            if (!userId) {
+                return res.status(401).json({message: 'Error user not found'})
+            }
+
+            const queryTxt = `
+                    SELECT
+                        gc.id,
+                        gc.group_id,
+                        gc.title,
+                        gc.rule_type,
+                        gc.start_date,
+                        gc.end_date,
+                        gc.target_value,
+                        cp.current_value,
+                        cp.completed_at
+                    FROM challenge_participants cp
+                    JOIN group_challenges gc ON gc.id = cp.challenge_id
+                    WHERE cp.user_id = $1
+                    ORDER BY gc.end_date ASC, gc.id ASC
+                    `;
+
+            const result = await pool.query(queryTxt, [userId])
+
+            res.status(200).json({challenges: result.rows})
+        } catch(err) {
+            console.log(err)
+            res.status(500).json({message: `Error occurred while fetching challenges`})
+        }
+    })
+
+
 router.post('/challenges', authenticateToken, async (req, res) => {
 
     const client = await pool.connect();
@@ -116,38 +152,60 @@ router.get('/', authenticateToken, async (req, res) => {
 })
 
 router.post('/:groupId', authenticateToken, async (req, res) => {
+
+    const client = await pool.connect()
+
     try{
 
         const userId = req.user?.userId;
         const groupId = req.params.groupId;
-
         const today = new Date();
 
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
 
-        const isMember = await pool.query(`
+        
+        const isMember = await client.query(`
             SELECT group_id FROM group_members WHERE user_id = $1 AND group_id = $2
             `, [userId, groupId])
-    
-        if (isMember.rows.length > 0) {
-            res.status(200).json({message: 'User is already a member'});
-            return
-        }
+            
+            if (isMember.rows.length > 0) {
+                return res.status(200).json({message: 'User is already a member'});
+            }
+
+            await client.query('BEGIN')
         
-            await pool.query(`
+            await client.query(`
             INSERT INTO group_members (group_id, user_id, joined_at)
             VALUES ($1, $2, $3)    
             `, [groupId, userId, today])
         
+            await client.query(`
+                INSERT INTO challenge_participants (challenge_id, user_id, current_value)
+                SELECT id, $2, 0
+                FROM group_challenges
+                WHERE group_id = $1
+                AND end_date >= NOW()
+                ON CONFLICT (challenge_id, user_id) DO NOTHING`,
+                [groupId, userId]
+            )
+
+            await client.query('COMMIT')
+            
         res.status(201).json({message: 'New member added'});
-        }
-    catch(err) {
-        console.error(err);
-        res.status(500).json({ error: 'Failed to join group' })
-    }
-})
+        }   catch (err: any) {
+                console.error("Join group error:", err.message);
+            try {
+                await client.query('ROLLBACK');
+            } catch (rbErr: any) {
+                console.error("ROLLBACK Error:", rbErr.message);
+            }
+                res.status(500).send('Server Error');
+            } finally {
+            client.release();
+            }}
+    )
 
 router.delete('/:groupId', authenticateToken, async(req, res) => {
     try{
