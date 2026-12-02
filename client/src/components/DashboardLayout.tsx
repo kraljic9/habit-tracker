@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import HabitForm from "./HabitForm";
 import AccountForm from "./AccountForm";
+import AdminChallengeForm from "./AdminChallengesForm";
 import type { User, LoginPayload } from "../types";
 import axios from "axios";
 
@@ -18,7 +19,7 @@ interface DashboardLayoutProps {
     isLogedIn: boolean;
     setIsLogedIn: React.Dispatch<React.SetStateAction<boolean>>;
     handleAddHabit: (habit: any) => void;
-    title: string; // Dynamic title per page (e.g. "My daily habits" or "Analytics")
+    title: string;
 }
 
 export function DashboardLayout({ 
@@ -32,6 +33,7 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
     let [isModalOpen, setIsModalOpen] = useState(false);
     let [isAccountModelOpen, setIsAccountModelOpen] = useState(false);
+    const [toggleAdminForm, setToggleAdminForm] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
     const [formattedDate, setFormattedDate] = useState(() => 
@@ -92,45 +94,70 @@ export function DashboardLayout({
                 />
             )}
 
+            {toggleAdminForm && (
+                <AdminChallengeForm
+                    isOpen={toggleAdminForm}
+                    onClose={() => setToggleAdminForm(false)}
+                />
+            )}
+
             {/* Navigation Bar */}
             <nav className="flex items-center justify-between pb-8 mb-8 border-b border-slate-800">
                 <p className="text-sm font-semibold uppercase tracking-wider text-slate-400">Dashboard</p>
-                <div className="relative">
-                    <p 
-                        onClick={() => setIsDropdownOpen((prev) => !prev)}
-                        className="text-sm font-medium text-slate-200 bg-slate-900 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-full cursor-pointer transition-all select-none"
+                
+                <div className="flex items-center gap-3">
+                    {/* Admin Button */}
+                    <button
+                        type="button"
+                        onClick={() => setToggleAdminForm((prev) => !prev)}
+                        title="Admin: Create Group Challenge"
+                        className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-bold transition-all select-none ${
+                            toggleAdminForm
+                                ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                                : "border-slate-800 bg-slate-900 text-amber-400 hover:border-slate-700 hover:bg-slate-800"
+                        }`}
                     >
-                        {isLogedIn ? `${currentUser?.username}'s dashboard` : 'Guest please login'} <span className="text-xs ml-1 text-slate-400">&#8964;</span>
-                    </p>
+                        A
+                    </button>
 
-                    {isDropdownOpen && (
-                        <div className="absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-800 rounded-xl shadow-lg py-2 z-50">
-                            {isLogedIn ? (
-                                <button
-                                    onClick={() => {
-                                        setIsDropdownOpen(false);
-                                        setIsLogedIn(false);
-                                        setCurrentUser(null);
-                                        localStorage.removeItem('token');
-                                        localStorage.removeItem('currentUser');
-                                    }}
-                                    className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-slate-800 transition-colors"
-                                >
-                                    Logout
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={() => {
-                                        setIsDropdownOpen(false);
-                                        setIsAccountModelOpen((prev) => !prev);
-                                    }}
-                                    className="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 transition-colors"
-                                >
-                                    Login / Register
-                                </button>
-                            )}
-                        </div>
-                    )}
+                    {/* User Dropdown */}
+                    <div className="relative">
+                        <p 
+                            onClick={() => setIsDropdownOpen((prev) => !prev)}
+                            className="text-sm font-medium text-slate-200 bg-slate-900 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-full cursor-pointer transition-all select-none"
+                        >
+                            {isLogedIn ? `${currentUser?.username}'s dashboard` : 'Guest please login'} <span className="text-xs ml-1 text-slate-400">&#8964;</span>
+                        </p>
+
+                        {isDropdownOpen && (
+                            <div className="absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-800 rounded-xl shadow-lg py-2 z-50">
+                                {isLogedIn ? (
+                                    <button
+                                        onClick={() => {
+                                            setIsDropdownOpen(false);
+                                            setIsLogedIn(false);
+                                            setCurrentUser(null);
+                                            localStorage.removeItem('token');
+                                            localStorage.removeItem('currentUser');
+                                        }}
+                                        className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-slate-800 transition-colors"
+                                    >
+                                        Logout
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={() => {
+                                            setIsDropdownOpen(false);
+                                            setIsAccountModelOpen((prev) => !prev);
+                                        }}
+                                        className="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 transition-colors"
+                                    >
+                                        Login / Register
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </nav>
 
