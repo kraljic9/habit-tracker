@@ -10,40 +10,85 @@ console.log('authenticateToken type:', typeof authenticateToken);
 
 // GROUP CHALLENGES ROUTES
 
- router.get(`/challenges`, authenticateToken, async (req, res) => {
-        try {
+router.get('/challenges', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
 
-            const userId = req.user?.userId;
-
-            if (!userId) {
-                return res.status(401).json({message: 'Error user not found'})
-            }
-
-            const queryTxt = `
-                    SELECT
-                        gc.id,
-                        gc.group_id,
-                        gc.title,
-                        gc.rule_type,
-                        gc.start_date,
-                        gc.end_date,
-                        gc.target_value,
-                        cp.current_value,
-                        cp.completed_at
-                    FROM challenge_participants cp
-                    JOIN group_challenges gc ON gc.id = cp.challenge_id
-                    WHERE cp.user_id = $1
-                    ORDER BY gc.end_date ASC, gc.id ASC
-                    `;
-
-            const result = await pool.query(queryTxt, [userId])
-
-            res.status(200).json({challenges: result.rows})
-        } catch(err) {
-            console.log(err)
-            res.status(500).json({message: `Error occurred while fetching challenges`})
+        if (!userId) {
+            return res.status(401).json({ message: 'Error user not found' });
         }
-    })
+
+        const queryTxt = `
+            SELECT
+                gc.id,
+                gc.group_id,
+                gc.title,
+                gc.rule_type,
+                gc.start_date,
+                gc.end_date,
+                gc.target_value,
+                cp.current_value,
+                cp.completed_at
+            FROM challenge_participants cp
+            JOIN group_challenges gc ON gc.id = cp.challenge_id
+            WHERE cp.user_id = $1
+            ORDER BY gc.end_date ASC, gc.id ASC
+        `;
+
+        const result = await pool.query(queryTxt, [userId]);
+
+        const participantsResult = await pool.query(
+            `
+            SELECT
+            cp.id,
+            cp.challenge_id,
+            cp.current_value,
+            cp.completed_at,
+            UPPER(LEFT(u.name, 1)) AS initial
+        FROM challenge_participants cp
+        JOIN users u ON cp.user_id = u.id
+        WHERE cp.challenge_id IN (
+            SELECT challenge_id
+            FROM challenge_participants
+            WHERE user_id = $1
+        )
+        ORDER BY cp.challenge_id ASC, cp.current_value DESC
+            `,
+            [userId]
+        );
+
+        const participantsByChallenge = new Map<
+            number,
+            Array<{
+                id: number;
+                initial: string;
+                current_value: number;
+                completed_at: string | null;
+            }>
+        >();
+
+        for (const row of participantsResult.rows) {
+            const list = participantsByChallenge.get(row.challenge_id) ?? [];
+            list.push({
+                id: row.id,
+                initial: row.initial,
+                current_value: row.current_value,
+                completed_at: row.completed_at,
+            });
+            participantsByChallenge.set(row.challenge_id, list);
+        }
+
+        const challenges = result.rows.map((challenge) => ({
+            ...challenge,
+            participants: participantsByChallenge.get(challenge.id) ?? [],
+        }));
+
+        return res.status(200).json({ challenges });
+    } catch (err) {
+        console.log(err);
+        return res.status(500).json({ message: 'Error occurred while fetching challenges' });
+    }
+});
 
 
 router.post('/challenges', authenticateToken, async (req, res) => {
