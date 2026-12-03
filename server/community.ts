@@ -30,8 +30,9 @@ router.get('/challenges', authenticateToken, async (req, res) => {
                 cp.current_value,
                 cp.completed_at
             FROM challenge_participants cp
-            JOIN group_challenges gc ON gc.id = cp.challenge_id
-            WHERE cp.user_id = $1
+            JOIN group_challenges gc ON cp.challenge_id = gc.id
+            JOIN group_members gm ON gc.group_id = gm.group_id
+            WHERE cp.user_id = $1 AND gm.user_id = $1
             ORDER BY gc.end_date ASC, gc.id ASC
         `;
 
@@ -40,19 +41,21 @@ router.get('/challenges', authenticateToken, async (req, res) => {
         const participantsResult = await pool.query(
             `
             SELECT
-            cp.id,
-            cp.challenge_id,
-            cp.current_value,
-            cp.completed_at,
-            UPPER(LEFT(u.name, 1)) AS initial
-        FROM challenge_participants cp
-        JOIN users u ON cp.user_id = u.id
-        WHERE cp.challenge_id IN (
-            SELECT challenge_id
-            FROM challenge_participants
-            WHERE user_id = $1
-        )
-        ORDER BY cp.challenge_id ASC, cp.current_value DESC
+                cp.id,
+                cp.challenge_id,
+                cp.current_value,
+                cp.completed_at,
+                UPPER(LEFT(u.name, 1)) AS initial
+                FROM challenge_participants cp
+                JOIN users u ON cp.user_id = u.id
+                WHERE cp.challenge_id IN(
+                    SELECT cp2.challenge_id
+                    FROM challenge_participants cp2
+                    JOIN group_challenges gc ON gc.id = cp2.challenge_id 
+                    JOIN group_members gm ON gm.group_id = gc.group_id
+                    WHERE cp2.user_id = $1 AND gm.user_id = $1 
+                )
+            ORDER BY cp.challenge_id ASC, cp.current_value DESC
             `,
             [userId]
         );
