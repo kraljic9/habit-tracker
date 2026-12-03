@@ -21,6 +21,8 @@ function Community() {
              currentUser?.id ? currentUser.id : undefined
          );
 
+    const [communityVersion, setCommunityVersion] = useState<number | null>(0);
+
 
    return (
    <>
@@ -34,14 +36,18 @@ function Community() {
    >
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
-        <CommunityGroups/>
+        <CommunityGroups
+            setCommunityVersion={setCommunityVersion}
+        />
 
         <MileStones/>
 
         <Leaderboard/>
 
         <div className="lg:col-span-3">
-            <GroupChallenges/>
+            <GroupChallenges
+                communityVersion={communityVersion}
+            />
         </div>
 
     </div>
