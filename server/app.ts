@@ -348,6 +348,29 @@ app.patch('/api/habits/:id', authenticateToken, async (req, res) => {
                 [ownerId, today]
             );
 
+            for (const challenge of completionsResult.rows) {
+                const countResult = await client.query(
+                    `SELECT COUNT(habit_logs.id)
+                    FROM habit_logs
+                    JOIN habits ON habits.id = habit_logs.habit_id
+                    JOIN group_challenges ON group_challenges.id = $2
+                    WHERE habits.userid = $1
+                    AND habit_logs.completed_date >= group_challenges.start_date
+                    AND habit_logs.completed_date <= group_challenges.end_date`,
+                    [ownerId, challenge.id]
+                );
+
+                const currentValue = Number(countResult.rows[0].count);
+                const completedAt = currentValue >= Number(challenge.target_value) ? new Date() : null;
+
+                await client.query(
+                    `UPDATE challenge_participants
+                    SET current_value = $1, completed_at = $2
+                    WHERE challenge_id = $3 AND user_id = $4`,
+                    [currentValue, completedAt, challenge.id, ownerId]
+    );
+}
+
             // Loop over completionsResult and get the count of every completed habit in the date range
            for (const challenge of activeDaysResult.rows) {
                 const countResult = await client.query(
