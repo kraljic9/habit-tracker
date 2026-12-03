@@ -1,7 +1,11 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 
-export default function MileStones() {
+interface MilestonesProps {
+   communityVersion: number | null
+}
+
+export default function MileStones({communityVersion} : MilestonesProps) {
   const [milestonesList, setMilestonesList] = useState<any>(null);
 
   useEffect(() => {
@@ -26,7 +30,7 @@ export default function MileStones() {
     };
 
     fetchMilestoneData();
-  }, []);
+  }, [communityVersion]);
 
   async function addReaction(id: number) {
     try {
@@ -99,7 +103,7 @@ export default function MileStones() {
         Milestone feed
       </h3>
 
-      <div className="space-y-4">
+      <div className="max-h-[21rem] space-y-4 overflow-y-auto pr-2 [scrollbar-color:#334155_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700 hover:[&::-webkit-scrollbar-thumb]:bg-slate-600">
         {milestonesList?.milestones?.map((milestone: any) => (
           <div
             key={milestone.id}
