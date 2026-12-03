@@ -380,7 +380,7 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
                     const values = [
                         user.id,
                         'group_join',
-                        data.group_title,
+                        data.group_id,
                         `${user.username} has joined ${data.group_title}`,
                     ];
 
