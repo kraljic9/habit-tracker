@@ -1,11 +1,17 @@
 import axios from "axios";
-import { useEffect } from "react";
+import { useEffect} from "react";
 import { useState } from "react";
 
-export default function CommunityGroups() {
+interface CommunityProps {
+    setCommunityVersion: React.Dispatch<React.SetStateAction<number | null>>
+}
+
+export default function CommunityGroups({setCommunityVersion} : CommunityProps) {
 
     const [groupData, setGroupData] = useState<any>(null)
     
+    const onMembershipChange = () => {setCommunityVersion((prev : any) => prev + 1)}
+
     const fetchGroupData = async () => {
         try {
             const token = localStorage.getItem('token')
@@ -49,6 +55,7 @@ export default function CommunityGroups() {
                 );
 
             fetchGroupData()
+            onMembershipChange()
         } 
         catch(err) {
             console.log(err, 'Error accured while joining group')
@@ -67,6 +74,7 @@ export default function CommunityGroups() {
         })
 
              fetchGroupData();
+             onMembershipChange();
         } 
         catch(err) {
             console.log(err, 'Error accured while leaving group')
