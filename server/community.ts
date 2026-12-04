@@ -4,9 +4,42 @@ import pool from './db.js';
 
 const router = express.Router();
 
-const STREAK_MILESTONES = [3, 5, 10, 20, 30, 50, 75, 100];
+const STREAK_MILESTONES = [3, 5, 10, 15, 20, 30, 50, 75, 100];
 
 console.log('authenticateToken type:', typeof authenticateToken);
+ 
+async function cleanupExpiredChallenges() {
+    const today = new Date().toLocaleDateString('en-CA');
+    const client = await pool.connect();
+
+    try{
+        await client.query('BEGIN')
+
+        await client.query(`
+            DELETE FROM challenge_participants
+            WHERE challenge_id IN (
+                SELECT id FROM group_challenges WHERE end_date::date <= $1::date
+            )`, [today])
+
+        await client.query(
+            `DELETE FROM group_challenges
+             WHERE end_date::date <= $1::date
+            `, [today]
+        )
+
+        await client.query('COMMIT')
+    } 
+    catch(err){
+        await client.query('ROLLBACK');
+        console.error('Cleanup error:', err);
+    } 
+    finally {
+        client.release();
+    }
+}
+
+cleanupExpiredChallenges();
+setInterval(cleanupExpiredChallenges, 60 * 60 * 1000);
 
 // GROUP CHALLENGES ROUTES
 
@@ -230,14 +263,14 @@ router.post('/:groupId', authenticateToken, async (req, res) => {
             `, [groupId, userId, today])
         
             await client.query(`
-                INSERT INTO challenge_participants (challenge_id, user_id, current_value)
-                SELECT id, $2, 0
+                INSERT INTO challenge_participants (challenge_id, user_id, current_value, completed_at)
+                SELECT id, $2, 0, NULL
                 FROM group_challenges
                 WHERE group_id = $1
                 AND end_date >= NOW()
                 ON CONFLICT (challenge_id, user_id) DO NOTHING`,
                 [groupId, userId]
-            )
+            );
 
             await client.query('COMMIT')
             
@@ -397,7 +430,9 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
             const REACTION_TYPE = 'clap';
 
             const milestonesRes = await pool.query(
-            `SELECT * FROM community_milestones ORDER BY created_at DESC`
+            `SELECT * FROM community_milestones cm
+            WHERE cm.created_at + INTERVAL '3 days' > NOW()
+            ORDER BY created_at DESC`
             );
 
             const reactionsRes = await pool.query(
