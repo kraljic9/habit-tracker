@@ -268,7 +268,8 @@ router.post('/:groupId', authenticateToken, async (req, res) => {
                 FROM group_challenges
                 WHERE group_id = $1
                 AND end_date >= NOW()
-                ON CONFLICT (challenge_id, user_id) DO NOTHING`,
+                ON CONFLICT (challenge_id, user_id)
+                DO UPDATE SET current_value = 0, completed_at = NULL;`,
                 [groupId, userId]
             );
 
@@ -304,7 +305,7 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
             AND challenge_id IN (
                 SELECT id 
                 FROM group_challenges
-                WHERE id = $2
+                WHERE group_id = $2
             )
             `, [userId, groupId])
 
@@ -314,7 +315,8 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
         )
 
         if (result.rowCount === 0) {
-            return res.status(401).json({ error: 'Unauthorized' })
+            await client.query('ROLLBACK');
+            return res.status(403).json({ error: 'Unauthorized' })
         }
         
         await client.query('COMMIT');
