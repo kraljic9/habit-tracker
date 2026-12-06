@@ -34,6 +34,14 @@ function Settings() {
         return saved || "blue"
     })
 
+    // Edit Profile Modal State
+    const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false)
+    const [editName, setEditName] = useState<string>("")
+    const [editUsername, setEditUsername] = useState<string>("")
+    const [editEmail, setEditEmail] = useState<string>("")
+    const [isUpdatingProfile, setIsUpdatingProfile] = useState<boolean>(false)
+    const [profileError, setProfileError] = useState<string | null>(null)
+
     // Delete Profile Modal State
     const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false)
     const [isDeleting, setIsDeleting] = useState<boolean>(false)
@@ -70,6 +78,67 @@ function Settings() {
             (currentUser as (User & { token?: string }) | null)?.token
 
         return token ? { Authorization: `Bearer ${token}` } : undefined
+    }
+
+    const openEditProfileModal = () => {
+        setEditName(currentUser?.name || "")
+        setEditUsername(currentUser?.username || "")
+        setEditEmail(currentUser?.email || "")
+        setProfileError(null)
+        setShowEditProfileModal(true)
+    }
+
+    const closeEditProfileModal = () => {
+        setShowEditProfileModal(false)
+        setProfileError(null)
+    }
+
+    const handleUpdateProfile = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setIsUpdatingProfile(true)
+        setProfileError(null)
+
+        try {
+            const payload = {
+                name: editName.trim(),
+                username: editUsername.trim(),
+                email: editEmail.trim(),
+            }
+
+            const response = await axios.patch(
+                "http://localhost:5000/api/settings/profile",
+                payload,
+                {
+                    headers: getAuthHeaders(),
+                }
+            )
+
+            const updatedFromApi = response.data?.user ?? response.data
+            setCurrentUser((prev) =>
+                prev
+                    ? {
+                          ...prev,
+                          ...(typeof updatedFromApi === "object" && updatedFromApi !== null
+                              ? updatedFromApi
+                              : {}),
+                          name: updatedFromApi?.name ?? payload.name,
+                          username: updatedFromApi?.username ?? payload.username,
+                          email: updatedFromApi?.email ?? payload.email,
+                      }
+                    : prev
+            )
+
+            closeEditProfileModal()
+        } catch (err: any) {
+            console.error("Failed to update profile:", err)
+            setProfileError(
+                err?.response?.data?.error ||
+                    err?.response?.data?.message ||
+                    "Failed to update profile. Please try again."
+            )
+        } finally {
+            setIsUpdatingProfile(false)
+        }
     }
 
     const handleDeleteProfile = async () => {
@@ -176,9 +245,7 @@ function Settings() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    // TODO: open Edit Profile modal
-                                }}
+                                onClick={openEditProfileModal}
                                 className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-medium border border-slate-700 transition cursor-pointer"
                             >
                                 Edit Profile
@@ -277,6 +344,101 @@ function Settings() {
                     </div>
                 </section>
             </div>
+
+            {/* Edit Profile Modal */}
+            {showEditProfileModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+                    <form
+                        onSubmit={handleUpdateProfile}
+                        className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-5"
+                    >
+                        <h3 className="text-lg font-semibold text-white">
+                            Edit Profile
+                        </h3>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label
+                                    htmlFor="edit-profile-name"
+                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                >
+                                    Name
+                                </label>
+                                <input
+                                    id="edit-profile-name"
+                                    type="text"
+                                    required
+                                    value={editName}
+                                    onChange={(e) => setEditName(e.target.value)}
+                                    placeholder="Enter your name"
+                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="edit-profile-username"
+                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                >
+                                    Username
+                                </label>
+                                <input
+                                    id="edit-profile-username"
+                                    type="text"
+                                    required
+                                    value={editUsername}
+                                    onChange={(e) => setEditUsername(e.target.value)}
+                                    placeholder="Enter your username"
+                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="edit-profile-email"
+                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                >
+                                    Email
+                                </label>
+                                <input
+                                    id="edit-profile-email"
+                                    type="email"
+                                    required
+                                    value={editEmail}
+                                    onChange={(e) => setEditEmail(e.target.value)}
+                                    placeholder="Enter your email"
+                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        {profileError && (
+                            <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5">
+                                {profileError}
+                            </p>
+                        )}
+
+                        <div className="flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                disabled={isUpdatingProfile}
+                                onClick={closeEditProfileModal}
+                                className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="submit"
+                                disabled={isUpdatingProfile}
+                                className="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition cursor-pointer disabled:opacity-50"
+                            >
+                                {isUpdatingProfile ? "Saving..." : "Confirm"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {/* Change Password Modal */}
             {showPasswordModal && (
