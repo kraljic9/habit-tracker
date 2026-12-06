@@ -2,7 +2,6 @@ import express from "express"
 import { authenticateToken } from "./auth.js"
 import pool from "./db.js";
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 
 
 const router = express.Router() 
@@ -86,9 +85,72 @@ router.delete('/', authenticateToken, async (req, res) => {
     }
 });
 
-router.patch('/profile', authenticateToken, (req, res) => {
-    try {} catch (err) {}
-})
+router.patch('/profile', authenticateToken, async (req, res) => {
+    const client = await pool.connect();
+
+    try {
+        const { name, username, email } = req.body;
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: user not found' });
+        }
+
+        if (
+            !name ||
+            !username ||
+            !email ||
+            typeof name !== 'string' ||
+            typeof username !== 'string' ||
+            typeof email !== 'string'
+        ) {
+            return res.status(400).json({
+                error: 'Invalid input',
+            });
+        }
+
+        const trimmedName = name.trim();
+        const trimmedUsername = username.trim();
+        const trimmedEmail = email.trim().toLowerCase();
+
+        await client.query('BEGIN');
+
+        const updatedResult = await client.query(
+            `UPDATE users
+             SET name = $1, username = $2, email = $3
+             WHERE id = $4
+             RETURNING id, name, username, email`,
+            [trimmedName, trimmedUsername, trimmedEmail, userId]
+        );
+
+        if (updatedResult.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        await client.query('COMMIT');
+
+        return res.status(200).json({
+            message: 'User profile updated successfully',
+            user: updatedResult.rows[0],
+        });
+    } catch (err: any) {
+        console.error('Update user profile:', err.message);
+        try {
+            await client.query('ROLLBACK');
+        } catch (rbErr: any) {
+            console.error('ROLLBACK Error:', rbErr.message);
+        }
+
+        if (err?.code === '23505') {
+            return res.status(409).json({ error: 'Username or email is already in use' });
+        }
+
+        return res.status(500).json({ error: err.message || 'Server Error' });
+    } finally {
+        client.release();
+    }
+});
 
 router.patch('/password', authenticateToken, async (req, res) => {
     const client = await pool.connect();
