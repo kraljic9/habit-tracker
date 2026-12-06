@@ -34,9 +34,17 @@ function Settings() {
         return saved || "blue"
     })
 
+    // Delete Profile Modal State
     const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false)
     const [isDeleting, setIsDeleting] = useState<boolean>(false)
     const [deleteError, setDeleteError] = useState<string | null>(null)
+
+    // Change Password Modal State
+    const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false)
+    const [previousPassword, setPreviousPassword] = useState<string>("")
+    const [newPassword, setNewPassword] = useState<string>("")
+    const [isUpdatingPassword, setIsUpdatingPassword] = useState<boolean>(false)
+    const [passwordError, setPasswordError] = useState<string | null>(null)
 
     useEffect(() => {
         if (currentUser) {
@@ -56,17 +64,21 @@ function Settings() {
         document.documentElement.setAttribute("data-theme-color", themeColor)
     }, [themeColor])
 
+    const getAuthHeaders = () => {
+        const token =
+            localStorage.getItem("token") ||
+            (currentUser as (User & { token?: string }) | null)?.token
+
+        return token ? { Authorization: `Bearer ${token}` } : undefined
+    }
+
     const handleDeleteProfile = async () => {
         setIsDeleting(true)
         setDeleteError(null)
 
         try {
-            const token =
-                localStorage.getItem("token") ||
-                (currentUser as (User & { token?: string }) | null)?.token
-
             await axios.delete("http://localhost:5000/api/settings", {
-                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                headers: getAuthHeaders(),
             })
 
             localStorage.removeItem("currentUser")
@@ -83,6 +95,43 @@ function Settings() {
             )
         } finally {
             setIsDeleting(false)
+        }
+    }
+
+    const closePasswordModal = () => {
+        setShowPasswordModal(false)
+        setPreviousPassword("")
+        setNewPassword("")
+        setPasswordError(null)
+    }
+
+    const handleChangePassword = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setIsUpdatingPassword(true)
+        setPasswordError(null)
+
+        try {
+            await axios.patch(
+                "http://localhost:5000/api/settings/password",
+                {
+                    previousPassword,
+                    newPassword,
+                },
+                {
+                    headers: getAuthHeaders(),
+                }
+            )
+
+            closePasswordModal()
+        } catch (err: any) {
+            console.error("Failed to change password:", err)
+            setPasswordError(
+                err?.response?.data?.error ||
+                    err?.response?.data?.message ||
+                    "Failed to update password. Please try again."
+            )
+        } finally {
+            setIsUpdatingPassword(false)
         }
     }
 
@@ -138,7 +187,8 @@ function Settings() {
                             <button
                                 type="button"
                                 onClick={() => {
-                                    // TODO: open Change Password modal
+                                    setPasswordError(null)
+                                    setShowPasswordModal(true)
                                 }}
                                 className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-medium border border-slate-700 transition cursor-pointer"
                             >
@@ -227,6 +277,83 @@ function Settings() {
                     </div>
                 </section>
             </div>
+
+            {/* Change Password Modal */}
+            {showPasswordModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+                    <form
+                        onSubmit={handleChangePassword}
+                        className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-5"
+                    >
+                        <h3 className="text-lg font-semibold text-white">
+                            Change Password
+                        </h3>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label
+                                    htmlFor="previous-password"
+                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                >
+                                    Previous Password
+                                </label>
+                                <input
+                                    id="previous-password"
+                                    type="password"
+                                    required
+                                    value={previousPassword}
+                                    onChange={(e) => setPreviousPassword(e.target.value)}
+                                    placeholder="Enter previous password"
+                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="new-password"
+                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                >
+                                    New Password
+                                </label>
+                                <input
+                                    id="new-password"
+                                    type="password"
+                                    required
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    placeholder="Enter new password"
+                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        {passwordError && (
+                            <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5">
+                                {passwordError}
+                            </p>
+                        )}
+
+                        <div className="flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                disabled={isUpdatingPassword}
+                                onClick={closePasswordModal}
+                                className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="submit"
+                                disabled={isUpdatingPassword}
+                                className="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition cursor-pointer disabled:opacity-50"
+                            >
+                                {isUpdatingPassword ? "Saving..." : "Confirm"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {/* Delete Profile Confirmation Modal */}
             {showDeleteModal && (
