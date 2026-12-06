@@ -1,6 +1,8 @@
 import express from "express"
 import { authenticateToken } from "./auth.js"
 import pool from "./db.js";
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 
 
 const router = express.Router() 
@@ -88,9 +90,68 @@ router.patch('/profile', authenticateToken, (req, res) => {
     try {} catch (err) {}
 })
 
-router.patch('/password', authenticateToken, (req, res) => {
-    try {} catch (err) {}
-})
+router.patch('/password', authenticateToken, async (req, res) => {
+    const client = await pool.connect();
 
+    try {
+        const { previousPassword, newPassword } = req.body;
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: user not found' });
+        }
+
+        if (
+            typeof previousPassword !== 'string' ||
+            typeof newPassword !== 'string' ||
+            !previousPassword ||
+            newPassword.length < 6
+        ) {
+            return res.status(400).json({
+                error: 'Previous password and a new password (min 6 chars) are required',
+            });
+        }
+
+        await client.query('BEGIN');
+
+        const resultUser = await client.query(
+            `SELECT id, password FROM users WHERE id = $1`,
+            [userId]
+        );
+
+        if (resultUser.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const isMatch = await bcrypt.compare(previousPassword, resultUser.rows[0].password);
+
+        if (!isMatch) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ error: 'Previous password is incorrect' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        await client.query(
+            `UPDATE users SET password = $1 WHERE id = $2`,
+            [hashedPassword, userId]
+        );
+
+        await client.query('COMMIT');
+
+        return res.status(200).json({ message: 'Password changed successfully' });
+    } catch (err: any) {
+        console.error('Change password:', err.message);
+        try {
+            await client.query('ROLLBACK');
+        } catch (rbErr: any) {
+            console.error('ROLLBACK Error:', rbErr.message);
+        }
+        return res.status(500).json({ error: err.message || 'Server Error' });
+    } finally {
+        client.release();
+    }
+});
 
 export default router
