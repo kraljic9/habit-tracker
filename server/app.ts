@@ -8,6 +8,7 @@ import pool from './db.ts'
 import { authenticateToken } from './auth.js';
 import analyticsRouter from './analytics.ts'
 import communityRouter from './community.ts'
+import settingsRouter from './settings.ts'
 import { syncUserTotalStreak } from './analytics.ts';
 import { Client } from 'pg';
 
@@ -18,6 +19,7 @@ app.use(cors());
 app.use(express.json());
 app.use('/api/analytics', analyticsRouter)
 app.use('/api/community', communityRouter)
+app.use('/api/settings', settingsRouter)
 
 
 if (!process.env.JWT_SECRET) {
