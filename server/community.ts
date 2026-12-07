@@ -460,6 +460,8 @@ router.delete('/:groupId', authenticateToken, async(req, res) => {
             liked_by_me: likedByCurrentUser.has(milestone.id),
             }));
 
+            console.log(milestonesWithReactions)
+
             res.status(200).json({
             milestones: milestonesWithReactions,
             });

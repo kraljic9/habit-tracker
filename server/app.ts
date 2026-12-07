@@ -4,13 +4,11 @@ import type{ Habit, User} from './type.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import 'dotenv/config'
-import pool from './db.ts'
+import pool from './db.js';
 import { authenticateToken } from './auth.js';
-import analyticsRouter from './analytics.ts'
-import communityRouter from './community.ts'
-import settingsRouter from './settings.ts'
-import { syncUserTotalStreak } from './analytics.ts';
-import { Client } from 'pg';
+import analyticsRouter, { syncUserTotalStreak } from './analytics.js';
+import communityRouter from './community.js';
+import settingsRouter from './settings.js';
 
 const app = express();
 const PORT = 5000;
