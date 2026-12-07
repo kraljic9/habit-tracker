@@ -1,6 +1,8 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 interface GroupOption {
     id: number;
     name: string;
@@ -41,7 +43,7 @@ export default function AdminChallengeForm({
         async function fetchGroups() {
             try {
                 const token = localStorage.getItem("token");
-                const res = await axios.get("http://localhost:5000/api/community", {
+                const res = await axios.get(`${API_BASE_URL}/api/community`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const list: GroupOption[] = res.data?.groups ?? res.data ?? [];
@@ -97,7 +99,7 @@ export default function AdminChallengeForm({
             const token = localStorage.getItem("token");
 
             await axios.post(
-                "http://localhost:5000/api/community/challenges",
+                `${API_BASE_URL}/api/community/challenges`,
                 {
                     group_id: Number(groupId),
                     title: title.trim(),
@@ -127,21 +129,49 @@ export default function AdminChallengeForm({
         }
     };
 
+    const inputStyle = {
+        backgroundColor: "var(--bg-child)",
+        borderColor: "var(--border-child)",
+        color: "var(--text-primary)",
+    };
+
+    const secondaryButtonStyle = {
+        backgroundColor: "var(--btn-secondary-bg)",
+        borderColor: "var(--btn-secondary-border)",
+        color: "var(--text-primary)",
+    };
+
+    const primaryButtonStyle = {
+        backgroundColor: "var(--accent-primary)",
+        color: "var(--text-on-accent)",
+    };
+
     return (
         <div
             onClick={handleClose}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4 md:p-6 overflow-y-auto"
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-100 shadow-2xl"
+                style={{
+                    backgroundColor: "var(--bg-card)",
+                    borderColor: "var(--border-card)",
+                    color: "var(--text-primary)",
+                }}
+                className="w-full max-w-md sm:max-w-lg rounded-2xl border p-5 sm:p-6 md:p-7 shadow-2xl my-auto max-h-[90vh] overflow-y-auto transition-colors"
             >
-                <div className="mb-5 flex items-center justify-between">
+                <div className="mb-5 flex items-start justify-between gap-3">
                     <div>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                        <span
+                            style={{ color: "var(--accent-primary)" }}
+                            className="text-xs font-semibold uppercase tracking-wider"
+                        >
                             Admin Panel
                         </span>
-                        <h3 className="mt-0.5 text-xl font-bold text-white">
+                        <h3
+                            style={{ color: "var(--text-primary)" }}
+                            className="mt-0.5 text-xl sm:text-2xl font-bold"
+                        >
                             {isAdminUnlocked ? "New Group Challenge" : "Admin Access"}
                         </h3>
                     </div>
@@ -149,7 +179,9 @@ export default function AdminChallengeForm({
                     <button
                         type="button"
                         onClick={handleClose}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-white transition-colors"
+                        aria-label="Close modal"
+                        style={secondaryButtonStyle}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border hover:opacity-85 transition-opacity cursor-pointer"
                     >
                         ✕
                     </button>
@@ -158,7 +190,10 @@ export default function AdminChallengeForm({
                 {!isAdminUnlocked ? (
                     <form onSubmit={handlePasscodeSubmit} className="flex flex-col gap-4">
                         <div>
-                            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                            <label
+                                style={{ color: "var(--text-secondary)" }}
+                                className="mb-1.5 block text-xs font-medium"
+                            >
                                 Enter Admin Passcode
                             </label>
                             <input
@@ -167,27 +202,30 @@ export default function AdminChallengeForm({
                                 placeholder="Enter passcode"
                                 value={passcodeInput}
                                 onChange={(e) => setPasscodeInput(e.target.value)}
-                                className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                                style={inputStyle}
+                                className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none transition-colors"
                             />
                         </div>
 
                         {authError && (
-                            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+                            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-500 dark:text-rose-300">
                                 {authError}
                             </div>
                         )}
 
-                        <div className="mt-1 flex items-center justify-end gap-3">
+                        <div className="mt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-slate-700 hover:text-white transition-colors"
+                                style={secondaryButtonStyle}
+                                className="w-full sm:w-auto rounded-xl border px-4 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
-                                className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition-all active:scale-95"
+                                style={primaryButtonStyle}
+                                className="w-full sm:w-auto rounded-xl px-5 py-2.5 text-sm font-semibold shadow-sm hover:opacity-90 transition-all active:scale-98 cursor-pointer"
                             >
                                 Unlock
                             </button>
@@ -196,22 +234,26 @@ export default function AdminChallengeForm({
                 ) : (
                     <>
                         {error && (
-                            <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+                            <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-500 dark:text-rose-300">
                                 {error}
                             </div>
                         )}
 
-                        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 sm:gap-4">
                             {/* Community Group */}
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                                <label
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="mb-1.5 block text-xs font-medium"
+                                >
                                     Community Group
                                 </label>
                                 {groups.length > 0 ? (
                                     <select
                                         value={groupId}
                                         onChange={(e) => setGroupId(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 focus:border-amber-500 focus:outline-none"
+                                        style={inputStyle}
+                                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none transition-colors"
                                     >
                                         {groups.map((group) => (
                                             <option key={group.id} value={group.id}>
@@ -226,14 +268,18 @@ export default function AdminChallengeForm({
                                         placeholder="Group ID (e.g. 1)"
                                         value={groupId}
                                         onChange={(e) => setGroupId(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                                        style={inputStyle}
+                                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none transition-colors"
                                     />
                                 )}
                             </div>
 
                             {/* Challenge Title */}
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                                <label
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="mb-1.5 block text-xs font-medium"
+                                >
                                     Challenge Title
                                 </label>
                                 <input
@@ -241,14 +287,18 @@ export default function AdminChallengeForm({
                                     placeholder="e.g. 30-Day Morning Streak"
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                                    style={inputStyle}
+                                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none transition-colors"
                                 />
                             </div>
 
                             {/* Rule Type & Target Value */}
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                                    <label
+                                        style={{ color: "var(--text-secondary)" }}
+                                        className="mb-1.5 block text-xs font-medium"
+                                    >
                                         Rule Type
                                     </label>
                                     <select
@@ -261,7 +311,8 @@ export default function AdminChallengeForm({
                                                     | "group_total"
                                             )
                                         }
-                                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-amber-500 focus:outline-none"
+                                        style={inputStyle}
+                                        className="w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none transition-colors"
                                     >
                                         <option value="active_days">Active Days</option>
                                         <option value="streak">Streak</option>
@@ -270,7 +321,10 @@ export default function AdminChallengeForm({
                                 </div>
 
                                 <div>
-                                    <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                                    <label
+                                        style={{ color: "var(--text-secondary)" }}
+                                        className="mb-1.5 block text-xs font-medium"
+                                    >
                                         Target Value
                                     </label>
                                     <input
@@ -279,51 +333,62 @@ export default function AdminChallengeForm({
                                         placeholder="e.g. 14"
                                         value={targetValue}
                                         onChange={(e) => setTargetValue(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                                        style={inputStyle}
+                                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none transition-colors"
                                     />
                                 </div>
                             </div>
 
                             {/* Start & End Dates */}
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                                    <label
+                                        style={{ color: "var(--text-secondary)" }}
+                                        className="mb-1.5 block text-xs font-medium"
+                                    >
                                         Start Date
                                     </label>
                                     <input
                                         type="date"
                                         value={startDate}
                                         onChange={(e) => setStartDate(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-amber-500 focus:outline-none [color-scheme:dark]"
+                                        style={inputStyle}
+                                        className="w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none transition-colors"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                                    <label
+                                        style={{ color: "var(--text-secondary)" }}
+                                        className="mb-1.5 block text-xs font-medium"
+                                    >
                                         End Date
                                     </label>
                                     <input
                                         type="date"
                                         value={endDate}
                                         onChange={(e) => setEndDate(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-amber-500 focus:outline-none [color-scheme:dark]"
+                                        style={inputStyle}
+                                        className="w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none transition-colors"
                                     />
                                 </div>
                             </div>
 
                             {/* Actions */}
-                            <div className="mt-2 flex items-center justify-end gap-3 pt-2">
+                            <div className="mt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-2">
                                 <button
                                     type="button"
                                     onClick={handleClose}
-                                    className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-slate-700 hover:text-white transition-colors"
+                                    style={secondaryButtonStyle}
+                                    className="w-full sm:w-auto rounded-xl border px-4 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 disabled:opacity-50 transition-all active:scale-95"
+                                    style={primaryButtonStyle}
+                                    className="w-full sm:w-auto rounded-xl px-5 py-2.5 text-sm font-semibold shadow-sm hover:opacity-90 disabled:opacity-50 transition-all active:scale-98 cursor-pointer"
                                 >
                                     {submitting ? "Creating..." : "Create Challenge"}
                                 </button>

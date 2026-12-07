@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState } from "react";
 import { useHabitStats } from "../hooks/useHabitStats";
 import ProgressHeader from "./ProgressHeader";
 import { HabitList } from "./HabitList";
@@ -6,18 +6,26 @@ import { useCardButtonHooks } from "../hooks/useCardButtonHooks";
 import type { User } from "../types";
 import { DashboardLayout } from "./DashboardLayout";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 function Dashboard() {
     const [currentUser, setCurrentUser] = useState<User | null>(() => {
-        const saved = localStorage.getItem('currentUser')
-        return saved ? JSON.parse(saved) : null
-    })
-    
-    const [isLogedIn, setIsLogedIn] = useState<boolean>(() => !!currentUser)  
-    const [currentStreak, setCurrentStreak] = useState<number>(0)
+        const saved = localStorage.getItem('currentUser');
+        return saved ? JSON.parse(saved) : null;
+    });
 
-    const {habits, handleAddHabit, handleDecrement, handleIncrement, toggleTimer, toggleCompleted, handleDelete} = useCardButtonHooks(
-        currentUser?.id ? currentUser.id : undefined
-    );
+    const [isLogedIn, setIsLogedIn] = useState<boolean>(() => !!currentUser);
+    const [currentStreak, setCurrentStreak] = useState<number>(0);
+
+    const {
+        habits,
+        handleAddHabit,
+        handleDecrement,
+        handleIncrement,
+        toggleTimer,
+        toggleCompleted,
+        handleDelete,
+    } = useCardButtonHooks(currentUser?.id ? currentUser.id : undefined);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -26,7 +34,7 @@ function Dashboard() {
             return;
         }
 
-        fetch('http://localhost:5000/api/analytics', {
+        fetch(`${API_BASE_URL}/api/analytics`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -39,33 +47,38 @@ function Dashboard() {
             })
             .catch((err) => console.error('Failed to fetch streak:', err));
     }, [currentUser, habits]);
-    
+
     useEffect(() => {
         if (currentUser) {
-            localStorage.setItem('currentUser', JSON.stringify(currentUser))
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
         } else {
-            localStorage.removeItem('currentUser')
+            localStorage.removeItem('currentUser');
         }
-    }, [currentUser])
+    }, [currentUser]);
 
     const userHabits = habits;
-    const stats = useHabitStats(userHabits)
+    const stats = useHabitStats(userHabits);
 
     return (
-        <DashboardLayout 
-            currentUser={currentUser} 
-            setCurrentUser={setCurrentUser} 
-            isLogedIn={isLogedIn} 
+        <DashboardLayout
+            currentUser={currentUser}
+            setCurrentUser={setCurrentUser}
+            isLogedIn={isLogedIn}
             setIsLogedIn={setIsLogedIn}
             handleAddHabit={handleAddHabit}
             title="My daily habits"
         >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                 <ProgressHeader stats={stats} currentStreak={currentStreak} />
             </div>
 
-            <div className="flex flex-col gap-4">
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">My habits</p>
+            <div className="flex flex-col gap-3 sm:gap-4 mt-5 sm:mt-6">
+                <p
+                    style={{ color: "var(--text-secondary)" }}
+                    className="text-xs font-semibold uppercase tracking-wider"
+                >
+                    My habits
+                </p>
 
                 {currentUser ? (
                     <HabitList
@@ -79,7 +92,7 @@ function Dashboard() {
                 ) : null}
             </div>
         </DashboardLayout>
-    )
+    );
 }
 
-export default Dashboard    
+export default Dashboard;

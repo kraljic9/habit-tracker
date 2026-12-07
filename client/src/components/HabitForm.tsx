@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
-import type { Category, Metric, NumericMetric, TimerMetric, Habit, User } from '../types';
+import React, { useState } from "react";
+import type {
+  Category,
+  Metric,
+  NumericMetric,
+  TimerMetric,
+  Habit,
+  User,
+} from "../types";
 
 interface FormProps {
   isOpen: boolean;
@@ -9,46 +16,46 @@ interface FormProps {
 }
 
 export default function Form({ isOpen, user, onClose, onAddHabit }: FormProps) {
-  type MetricKind = Metric['kind'];
-  type NumericTarget = NumericMetric['target'];
-  type NumericUnit = NumericMetric['unit'];
-  type TimerMinutes = TimerMetric['targetMinutes'];
+  type MetricKind = Metric["kind"];
+  type NumericTarget = NumericMetric["target"];
+  type NumericUnit = NumericMetric["unit"];
+  type TimerMinutes = TimerMetric["targetMinutes"];
 
-  let [category, setCategory] = useState<Category>('Health');
-  let [metricKind, setMetricKind] = useState<MetricKind>('boolean');
+  const [category, setCategory] = useState<Category>("Health");
+  const [metricKind, setMetricKind] = useState<MetricKind>("boolean");
 
-  let [title, setTitle] = useState<string>('');
-  let [targetGoal, setTargetGoal] = useState<NumericTarget>(1);
-  let [unit, setUnit] = useState<NumericUnit>('');
-  let [duaration, setDuaration] = useState<TimerMinutes>(15);
+  const [title, setTitle] = useState<string>("");
+  const [targetGoal, setTargetGoal] = useState<NumericTarget>(1);
+  const [unit, setUnit] = useState<NumericUnit>("");
+  const [duration, setDuration] = useState<TimerMinutes>(15);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!user) {
-    alert("Please log in to add a habit!");
-    return;
-  }
+      alert("Please log in to add a habit!");
+      return;
+    }
 
     let metric: Metric;
 
-    if (metricKind === 'boolean') {
+    if (metricKind === "boolean") {
       metric = {
-        kind: 'boolean',
+        kind: "boolean",
         completed: false,
       };
-    } else if (metricKind === 'numeric') {
+    } else if (metricKind === "numeric") {
       metric = {
-        kind: 'numeric',
+        kind: "numeric",
         current: 0,
         target: targetGoal,
         unit: unit,
       };
     } else {
       metric = {
-        kind: 'timer',
+        kind: "timer",
         durationSeconds: 0,
-        targetMinutes: duaration,
+        targetMinutes: duration,
       };
     }
 
@@ -68,20 +75,43 @@ export default function Form({ isOpen, user, onClose, onAddHabit }: FormProps) {
 
   if (!isOpen) return null;
 
+  const inputStyle = {
+    backgroundColor: "var(--bg-child)",
+    borderColor: "var(--border-child)",
+    color: "var(--text-primary)",
+  };
+
   return (
     <div
-      className="fixed inset-0 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 transition-all"
+      className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 lg:p-6 z-50 transition-all"
       onClick={onClose}
     >
-      <div
-        className="bg-stone-900 border border-stone-800 rounded-2xl w-full max-w-md p-6 text-stone-100 shadow-2xl transition-all flex flex-col gap-5"
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          backgroundColor: "var(--bg-card)",
+          borderColor: "var(--border-card)",
+          color: "var(--text-primary)",
+        }}
+        className="border rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl transition-all flex flex-col gap-4 sm:gap-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center border-b border-stone-800 pb-4">
-          <h3 className="text-xl font-bold tracking-tight text-white">Add New Habit</h3>
+        <div
+          style={{ borderColor: "var(--border-child)" }}
+          className="flex justify-between items-center border-b pb-3 sm:pb-4"
+        >
+          <h3
+            style={{ color: "var(--text-primary)" }}
+            className="text-lg sm:text-xl font-bold tracking-tight"
+          >
+            Add New Habit
+          </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-stone-400 hover:text-white text-lg font-bold w-8 h-8 flex items-center justify-center rounded-lg hover:bg-stone-800 transition-all"
+            style={{ color: "var(--text-secondary)" }}
+            className="hover:opacity-80 text-base sm:text-lg font-bold w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg transition-all cursor-pointer shrink-0"
+            aria-label="Close modal"
           >
             ✕
           </button>
@@ -89,27 +119,40 @@ export default function Form({ isOpen, user, onClose, onAddHabit }: FormProps) {
 
         {/* Habit Name Field */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
+          <label
+            htmlFor="habit-name"
+            style={{ color: "var(--text-secondary)" }}
+            className="text-xs font-semibold uppercase tracking-wider"
+          >
             Habit Name
           </label>
           <input
+            id="habit-name"
             type="text"
             name="HabitName"
+            value={title}
             placeholder="e.g., Read 20 pages"
-            className="w-full bg-stone-950 border border-stone-800 focus:border-indigo-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white placeholder-stone-600 transition-all"
+            style={inputStyle}
+            className="w-full border focus:outline-none rounded-xl px-3.5 sm:px-4 py-2.5 text-sm transition-all"
             onChange={(e) => setTitle(e.target.value)}
           />
         </div>
 
         {/* Category Field */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
+          <label
+            htmlFor="habit-category"
+            style={{ color: "var(--text-secondary)" }}
+            className="text-xs font-semibold uppercase tracking-wider"
+          >
             Category
           </label>
           <select
+            id="habit-category"
             name="categories"
-            id=""
-            className="w-full bg-stone-950 border border-stone-800 focus:border-indigo-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white transition-all cursor-pointer"
+            value={category}
+            style={inputStyle}
+            className="w-full border focus:outline-none rounded-xl px-3.5 sm:px-4 py-2.5 text-sm transition-all cursor-pointer"
             onChange={(e) => setCategory(e.target.value as Category)}
           >
             <option value="Health">Health</option>
@@ -121,89 +164,123 @@ export default function Form({ isOpen, user, onClose, onAddHabit }: FormProps) {
 
         {/* Metric Type Selector Segment */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
+          <label
+            style={{ color: "var(--text-secondary)" }}
+            className="text-xs font-semibold uppercase tracking-wider"
+          >
             Goal Type
           </label>
-          <div className="grid grid-cols-3 gap-2 bg-stone-950 p-1.5 rounded-xl border border-stone-800">
-            <button
-              type="button"
-              onClick={() => setMetricKind('boolean')}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all ${
-                metricKind === 'boolean'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-stone-400 hover:text-white hover:bg-stone-900'
-              }`}
-            >
-              Boolean
-            </button>
-            <button
-              type="button"
-              onClick={() => setMetricKind('numeric')}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all ${
-                metricKind === 'numeric'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-stone-400 hover:text-white hover:bg-stone-900'
-              }`}
-            >
-              Numeric
-            </button>
-            <button
-              type="button"
-              onClick={() => setMetricKind('timer')}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all ${
-                metricKind === 'timer'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-stone-400 hover:text-white hover:bg-stone-900'
-              }`}
-            >
-              Timer
-            </button>
+          <div
+            style={{
+              backgroundColor: "var(--bg-child)",
+              borderColor: "var(--border-child)",
+            }}
+            className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 rounded-xl border"
+          >
+            {(["boolean", "numeric", "timer"] as MetricKind[]).map((kind) => {
+              const isSelected = metricKind === kind;
+              const label =
+                kind === "boolean"
+                  ? "Boolean"
+                  : kind === "numeric"
+                  ? "Numeric"
+                  : "Timer";
+
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setMetricKind(kind)}
+                  style={
+                    isSelected
+                      ? {
+                          backgroundColor: "var(--accent-primary)",
+                          color: "var(--text-on-accent)",
+                        }
+                      : { color: "var(--text-secondary)" }
+                  }
+                  className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                    isSelected ? "shadow-md" : "hover:opacity-85"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Dynamic Metric Inputs */}
         <div>
-          {metricKind === 'numeric' && (
-            <div className="grid grid-cols-2 gap-3 pt-1">
+          {metricKind === "numeric" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
+                <label
+                  htmlFor="target-goal"
+                  style={{ color: "var(--text-secondary)" }}
+                  className="text-xs font-semibold uppercase tracking-wider"
+                >
                   Target Goal
                 </label>
                 <input
+                  id="target-goal"
                   type="number"
+                  value={targetGoal === undefined || targetGoal === null ? "" : String(targetGoal)}
                   placeholder="10"
-                  className="w-full bg-stone-950 border border-stone-800 focus:border-indigo-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white placeholder-stone-600 transition-all"
-                  onChange={(e) => setTargetGoal(Number(e.target.value) as NumericTarget)}
+                  style={inputStyle}
+                  className="w-full border focus:outline-none rounded-xl px-3.5 sm:px-4 py-2.5 text-sm tabular-nums transition-all"
+                  onChange={(e) =>
+                    setTargetGoal(Number(e.target.value) as NumericTarget)
+                  }
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
+                <label
+                  htmlFor="metric-unit"
+                  style={{ color: "var(--text-secondary)" }}
+                  className="text-xs font-semibold uppercase tracking-wider"
+                >
                   Unit
                 </label>
                 <input
-                  type="text"
-                  placeholder="pages, glasses..."
-                  className="w-full bg-stone-950 border border-stone-800 focus:border-indigo-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white placeholder-stone-600 transition-all"
-                  onChange={(e) => setUnit(e.target.value as NumericUnit)}
-                />
+                id="metric-unit"
+                type="text"
+                value={unit == null ? "" : String(unit)}
+                placeholder="pages, glasses..."
+                style={inputStyle}
+                className="w-full border focus:outline-none rounded-xl px-3.5 sm:px-4 py-2.5 text-sm transition-all"
+                onChange={(e) => setUnit(e.target.value as NumericUnit)}
+              />
               </div>
             </div>
           )}
 
-          {metricKind === 'timer' && (
+          {metricKind === "timer" && (
             <div className="flex flex-col gap-1.5 pt-1">
-              <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider">
+              <label
+                htmlFor="target-time"
+                style={{ color: "var(--text-secondary)" }}
+                className="text-xs font-semibold uppercase tracking-wider"
+              >
                 Target Time
               </label>
               <div className="relative flex items-center">
                 <input
-                  type="number"
-                  placeholder="15"
-                  className="w-full bg-stone-950 border border-stone-800 focus:border-indigo-500 focus:outline-none rounded-xl px-4 py-2.5 pr-20 text-sm text-white placeholder-stone-600 transition-all"
-                  onChange={(e) => setDuaration(Number(e.target.value) as TimerMinutes)}
-                />
-                <span className="absolute right-4 text-xs font-medium text-stone-400 pointer-events-none">
+                id="target-time"
+                type="number"
+                value={duration === undefined || duration === null ? "" : String(duration)}
+                placeholder="15"
+                style={inputStyle}
+                className="w-full border focus:outline-none rounded-xl px-3.5 sm:px-4 py-2.5 pr-20 text-sm tabular-nums transition-all"
+                onChange={(e) =>
+                  setDuration(Number(e.target.value) as TimerMinutes)
+                }
+              />
+                <span
+                  style={{ color: "var(--text-secondary)" }}
+                  className="absolute right-4 text-xs font-medium pointer-events-none"
+                >
                   Minutes
                 </span>
               </div>
@@ -212,23 +289,34 @@ export default function Form({ isOpen, user, onClose, onAddHabit }: FormProps) {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-3 pt-4 border-t border-stone-800 mt-2">
+        <div
+          style={{ borderColor: "var(--border-child)" }}
+          className="flex flex-col-reverse sm:flex-row items-center gap-2.5 sm:gap-3 pt-3 sm:pt-4 border-t mt-1 sm:mt-2"
+        >
           <button
             type="button"
             onClick={onClose}
-            className="w-1/2 px-4 py-2.5 rounded-xl border border-stone-800 text-stone-300 hover:bg-stone-800 hover:text-white text-sm font-semibold transition-all"
+            style={{
+              borderColor: "var(--border-child)",
+              color: "var(--text-primary)",
+              backgroundColor: "var(--bg-child)",
+            }}
+            className="w-full sm:w-1/2 px-4 py-2.5 rounded-xl border hover:opacity-85 text-sm font-semibold transition-all cursor-pointer"
           >
             Cancel
           </button>
           <button
-            type="button"
-            onClick={handleSubmit}
-            className="w-1/2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/30 transition-all"
+            type="submit"
+            style={{
+              backgroundColor: "var(--accent-primary)",
+              color: "var(--text-on-accent)",
+            }}
+            className="w-full sm:w-1/2 px-4 py-2.5 rounded-xl hover:opacity-90 text-sm font-semibold shadow-lg transition-all cursor-pointer"
           >
             Create Habit
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

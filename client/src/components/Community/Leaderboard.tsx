@@ -1,6 +1,8 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 export default function Leaderboard() {
   const [leaderboard, setLeaderBoard] = useState<any>(null);
 
@@ -9,7 +11,7 @@ export default function Leaderboard() {
       const token = localStorage.getItem("token");
 
       const result = await axios.get(
-        "http://localhost:5000/api/community/leaderboard",
+        `${API_BASE_URL}/api/community/leaderboard`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -29,15 +31,31 @@ export default function Leaderboard() {
 
   const getRankBadgeStyle = (rank: number) => {
     if (rank === 1) {
-      return "border-amber-400/50 bg-amber-500/15 text-amber-300";
+      return {
+        className: "border-amber-500/40 bg-amber-500/15 text-amber-500 dark:text-amber-300",
+        style: undefined,
+      };
     }
     if (rank === 2) {
-      return "border-slate-400/40 bg-slate-400/15 text-slate-200";
+      return {
+        className: "border-slate-400/40 bg-slate-400/15 text-slate-600 dark:text-slate-200",
+        style: undefined,
+      };
     }
     if (rank === 3) {
-      return "border-orange-400/40 bg-orange-500/15 text-orange-300";
+      return {
+        className: "border-orange-500/40 bg-orange-500/15 text-orange-500 dark:text-orange-300",
+        style: undefined,
+      };
     }
-    return "border-slate-800 bg-slate-950 text-slate-400";
+    return {
+      className: "border",
+      style: {
+        backgroundColor: "var(--bg-child)",
+        borderColor: "var(--border-child)",
+        color: "var(--text-secondary)",
+      },
+    };
   };
 
   const rows: any[] = leaderboard?.resultLeaderBoard ?? [];
@@ -47,75 +65,124 @@ export default function Leaderboard() {
     ? rows.find((item: any) => item.id === currentUserId)
     : undefined;
 
-  const renderLeaderboardRow = (item: any, isPinnedUser = false) => (
-    <div
-      key={isPinnedUser ? `pinned-${item.id ?? item.rank}` : item.id ?? item.rank}
-      className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${getRankBadgeStyle(
-            Number(item.rank)
-          )}`}
-        >
-          {item.rank}
-        </span>
+  const renderLeaderboardRow = (item: any, isPinnedUser = false) => {
+    const rankBadge = getRankBadgeStyle(Number(item.rank));
 
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-800 bg-slate-950 text-sm font-semibold text-sky-400">
-          {item.name?.[0]?.toUpperCase() ??
-            item.username?.[0]?.toUpperCase() ??
-            "?"}
-        </div>
+    return (
+      <div
+        key={isPinnedUser ? `pinned-${item.id ?? item.rank}` : item.id ?? item.rank}
+        className="flex items-center justify-between gap-2.5 sm:gap-3 py-2.5 sm:py-3 first:pt-1 last:pb-0"
+      >
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <span
+            style={rankBadge.style}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tabular-nums ${rankBadge.className}`}
+          >
+            {item.rank}
+          </span>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-medium text-slate-100">
-              {item.username}
-            </p>
-            {isPinnedUser && (
-              <span className="text-[11px] font-medium text-sky-400">
-                You
-              </span>
+          <div
+            style={{
+              backgroundColor: "var(--bg-child)",
+              borderColor: "var(--border-child)",
+              color: "var(--accent-primary)",
+            }}
+            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border text-xs sm:text-sm font-semibold"
+          >
+            {item.name?.[0]?.toUpperCase() ??
+              item.username?.[0]?.toUpperCase() ??
+              "?"}
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <p
+                style={{ color: "var(--text-primary)" }}
+                className="truncate text-xs sm:text-sm font-medium"
+              >
+                {item.username}
+              </p>
+              {isPinnedUser && (
+                <span
+                  style={{ color: "var(--accent-primary)" }}
+                  className="text-[11px] font-semibold shrink-0"
+                >
+                  You
+                </span>
+              )}
+            </div>
+            {item.name && (
+              <p
+                style={{ color: "var(--text-secondary)" }}
+                className="truncate text-xs"
+              >
+                {item.name}
+              </p>
             )}
           </div>
-          {item.name && (
-            <p className="truncate text-xs text-slate-400">{item.name}</p>
-          )}
+        </div>
+
+        <div
+          style={{ color: "var(--text-primary)" }}
+          className="shrink-0 text-right text-xs sm:text-sm font-semibold tabular-nums"
+        >
+          {item.totalstreak ?? 0}{" "}
+          <span
+            style={{ color: "var(--text-secondary)" }}
+            className="text-xs font-normal"
+          >
+            {item.totalstreak === 1 ? "Day" : "Days"}
+          </span>
         </div>
       </div>
-
-      <div className="shrink-0 text-right text-sm font-semibold text-slate-200">
-        {item.totalstreak ?? 0}{" "}
-        <span className="text-xs font-normal text-slate-400">
-          {item.totalstreak === 1 ? "Day" : "Days"}
-        </span>
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-md text-white">
-      <div className="mb-4 flex items-start justify-between gap-2">
+    <div
+      style={{
+        backgroundColor: "var(--bg-card)",
+        borderColor: "var(--border-card)",
+        color: "var(--text-primary)",
+      }}
+      className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors"
+    >
+      <div className="mb-3.5 sm:mb-4 flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-medium text-slate-400">
+          <h3
+            style={{ color: "var(--text-secondary)" }}
+            className="text-xs sm:text-sm font-medium"
+          >
             Top 10 members
           </h3>
-          <p className="mt-0.5 text-lg font-semibold tracking-tight text-slate-100">
+          <p
+            style={{ color: "var(--text-primary)" }}
+            className="mt-0.5 text-base sm:text-lg font-semibold tracking-tight"
+          >
             Leaderboard
           </p>
         </div>
 
-        <span className="text-xs font-medium text-slate-400">
+        <span
+          style={{ color: "var(--text-secondary)" }}
+          className="text-xs font-medium shrink-0"
+        >
           Total habits daily
         </span>
       </div>
 
-      <div className="max-h-[196px] overflow-y-auto pr-2 divide-y divide-slate-800/80 [scrollbar-color:#334155_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700 hover:[&::-webkit-scrollbar-thumb]:bg-slate-600">
+      <div
+        style={{ borderColor: "var(--border-child)" }}
+        className="max-h-[200px] sm:max-h-[220px] overflow-y-auto pr-1.5 sm:pr-2 divide-y divide-current/10"
+      >
         {rows.map((item: any) => renderLeaderboardRow(item, false))}
       </div>
 
       {currentUserRow && (
-        <div className="mt-3 border-t border-slate-800 pt-2">
+        <div
+          style={{ borderColor: "var(--border-child)" }}
+          className="mt-3 border-t pt-2"
+        >
           {renderLeaderboardRow(currentUserRow, true)}
         </div>
       )}

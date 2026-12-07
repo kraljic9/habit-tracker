@@ -3,13 +3,14 @@ import axios from "axios"
 import { DashboardLayout } from "./DashboardLayout"
 import { useCardButtonHooks } from "../hooks/useCardButtonHooks"
 import type { User } from "../types"
+import { useTheme, type ThemePreset } from "../hooks/useTheme"
 
-type ThemeColor = "blue" | "purple" | "green"
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000"
 
-const THEME_OPTIONS: { id: ThemeColor; label: string; bgClass: string }[] = [
-    { id: "blue", label: "Blue", bgClass: "bg-blue-500" },
-    { id: "purple", label: "Purple", bgClass: "bg-purple-500" },
-    { id: "green", label: "Green", bgClass: "bg-emerald-500" },
+const THEME_OPTIONS: { id: ThemePreset; label: string; swatchColor: string }[] = [
+    { id: "default", label: "Default", swatchColor: "#3b82f6" },
+    { id: "midnight-emerald", label: "Midnight Emerald", swatchColor: "#10b981" },
+    { id: "cyberpunk", label: "Cyberpunk", swatchColor: "#a855f7" },
 ]
 
 function Settings() {
@@ -23,16 +24,6 @@ function Settings() {
     const { handleAddHabit } = useCardButtonHooks(
         currentUser?.id ? currentUser.id : undefined
     )
-
-    const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-        const saved = localStorage.getItem("themeMode")
-        return saved ? saved === "dark" : true
-    })
-
-    const [themeColor, setThemeColor] = useState<ThemeColor>(() => {
-        const saved = localStorage.getItem("themeColor") as ThemeColor | null
-        return saved || "blue"
-    })
 
     // Edit Profile Modal State
     const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false)
@@ -54,6 +45,8 @@ function Settings() {
     const [isUpdatingPassword, setIsUpdatingPassword] = useState<boolean>(false)
     const [passwordError, setPasswordError] = useState<string | null>(null)
 
+    const { theme, setTheme, isDarkMode, setIsDarkMode } = useTheme()
+
     useEffect(() => {
         if (currentUser) {
             localStorage.setItem("currentUser", JSON.stringify(currentUser))
@@ -61,16 +54,6 @@ function Settings() {
             localStorage.removeItem("currentUser")
         }
     }, [currentUser])
-
-    useEffect(() => {
-        localStorage.setItem("themeMode", isDarkMode ? "dark" : "light")
-        document.documentElement.classList.toggle("dark", isDarkMode)
-    }, [isDarkMode])
-
-    useEffect(() => {
-        localStorage.setItem("themeColor", themeColor)
-        document.documentElement.setAttribute("data-theme-color", themeColor)
-    }, [themeColor])
 
     const getAuthHeaders = () => {
         const token =
@@ -106,7 +89,7 @@ function Settings() {
             }
 
             const response = await axios.patch(
-                "http://localhost:5000/api/settings/profile",
+                `${API_BASE_URL}/api/settings/profile`,
                 payload,
                 {
                     headers: getAuthHeaders(),
@@ -146,7 +129,7 @@ function Settings() {
         setDeleteError(null)
 
         try {
-            await axios.delete("http://localhost:5000/api/settings", {
+            await axios.delete(`${API_BASE_URL}/api/settings`, {
                 headers: getAuthHeaders(),
             })
 
@@ -181,7 +164,7 @@ function Settings() {
 
         try {
             await axios.patch(
-                "http://localhost:5000/api/settings/password",
+                `${API_BASE_URL}/api/settings/password`,
                 {
                     previousPassword,
                     newPassword,
@@ -207,7 +190,6 @@ function Settings() {
     const displayName = currentUser?.name || currentUser?.username || "User"
     const displayEmail = currentUser?.email || "user@example.com"
     const initials = displayName.slice(0, 1).toUpperCase()
-
     return (
         <DashboardLayout
             currentUser={currentUser}
@@ -219,22 +201,43 @@ function Settings() {
         >
             <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Profile & Account Card */}
-                <section className="w-full rounded-2xl bg-slate-900/80 border border-slate-700/60 p-6 shadow-lg flex flex-col justify-between gap-6">
+                <section
+                    style={{
+                        backgroundColor: "var(--bg-card)",
+                        borderColor: "var(--border-card)",
+                    }}
+                    className="w-full rounded-2xl border p-6 shadow-lg flex flex-col justify-between gap-6 transition-colors"
+                >
                     <div>
-                        <h2 className="text-lg font-semibold text-white mb-5">
+                        <h2
+                            style={{ color: "var(--text-primary)" }}
+                            className="text-lg font-semibold mb-5"
+                        >
                             Profile & Account
                         </h2>
 
                         <div className="flex items-center gap-4">
-                            <div className="w-16 h-16 rounded-full bg-slate-700 border-2 border-slate-600 flex items-center justify-center text-lg font-semibold text-white">
+                            <div
+                                style={{
+                                    backgroundColor: "var(--accent-primary)",
+                                    color: "var(--text-on-accent)",
+                                }}
+                                className="w-16 h-16 rounded-full flex items-center justify-center text-lg font-semibold shadow-sm"
+                            >
                                 {initials}
                             </div>
 
                             <div className="min-w-0">
-                                <p className="text-xl font-semibold text-white truncate">
+                                <p
+                                    style={{ color: "var(--text-primary)" }}
+                                    className="text-xl font-semibold truncate"
+                                >
                                     {displayName}
                                 </p>
-                                <p className="text-sm text-slate-400 truncate">
+                                <p
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="text-sm truncate"
+                                >
                                     {displayEmail}
                                 </p>
                             </div>
@@ -246,7 +249,12 @@ function Settings() {
                             <button
                                 type="button"
                                 onClick={openEditProfileModal}
-                                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-medium border border-slate-700 transition cursor-pointer"
+                                style={{
+                                    backgroundColor: "var(--btn-secondary-bg)",
+                                    borderColor: "var(--btn-secondary-border)",
+                                    color: "var(--text-primary)",
+                                }}
+                                className="w-full py-2.5 px-4 rounded-xl hover:opacity-90 text-sm font-medium border transition cursor-pointer"
                             >
                                 Edit Profile
                             </button>
@@ -257,7 +265,12 @@ function Settings() {
                                     setPasswordError(null)
                                     setShowPasswordModal(true)
                                 }}
-                                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-medium border border-slate-700 transition cursor-pointer"
+                                style={{
+                                    backgroundColor: "var(--btn-secondary-bg)",
+                                    borderColor: "var(--btn-secondary-border)",
+                                    color: "var(--text-primary)",
+                                }}
+                                className="w-full py-2.5 px-4 rounded-xl hover:opacity-90 text-sm font-medium border transition cursor-pointer"
                             >
                                 Change Password
                             </button>
@@ -269,7 +282,7 @@ function Settings() {
                                 setDeleteError(null)
                                 setShowDeleteModal(true)
                             }}
-                            className="w-full py-2.5 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-sm font-medium border border-red-500/30 transition cursor-pointer"
+                            className="w-full py-2.5 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 text-sm font-medium border border-red-500/30 transition cursor-pointer"
                         >
                             Delete Profile
                         </button>
@@ -277,8 +290,17 @@ function Settings() {
                 </section>
 
                 {/* Appearance Card */}
-                <section className="w-full rounded-2xl bg-slate-900/80 border border-slate-700/60 p-6 shadow-lg flex flex-col justify-between gap-6">
-                    <h2 className="text-lg font-semibold text-white">
+                <section
+                    style={{
+                        backgroundColor: "var(--bg-card)",
+                        borderColor: "var(--border-card)",
+                    }}
+                    className="w-full rounded-2xl border p-6 shadow-lg flex flex-col justify-between gap-6 transition-colors"
+                >
+                    <h2
+                        style={{ color: "var(--text-primary)" }}
+                        className="text-lg font-semibold"
+                    >
                         Appearance
                     </h2>
 
@@ -286,10 +308,16 @@ function Settings() {
                         {/* Dark / Light Mode Toggle */}
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium text-slate-100">
+                                <p
+                                    style={{ color: "var(--text-primary)" }}
+                                    className="text-sm font-medium"
+                                >
                                     {isDarkMode ? "Dark Mode" : "Light Mode"}
                                 </p>
-                                <p className="text-xs text-slate-400">
+                                <p
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="text-xs"
+                                >
                                     Switch between dark and light interface
                                 </p>
                             </div>
@@ -298,10 +326,13 @@ function Settings() {
                                 type="button"
                                 role="switch"
                                 aria-checked={isDarkMode}
-                                onClick={() => setIsDarkMode((prev) => !prev)}
-                                className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                                    isDarkMode ? "bg-blue-500" : "bg-slate-600"
-                                }`}
+                                onClick={() => setIsDarkMode(!isDarkMode)}
+                                style={{
+                                    backgroundColor: isDarkMode
+                                        ? "var(--accent-primary)"
+                                        : "var(--btn-secondary-border)",
+                                }}
+                                className="relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer"
                             >
                                 <span
                                     className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
@@ -311,29 +342,42 @@ function Settings() {
                             </button>
                         </div>
 
-                        {/* Theme Color Swatches */}
+                        {/* Theme Swatches */}
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <p className="text-sm font-medium text-slate-100">
-                                    Theme Color
+                                <p
+                                    style={{ color: "var(--text-primary)" }}
+                                    className="text-sm font-medium"
+                                >
+                                    Theme
                                 </p>
-                                <p className="text-xs text-slate-400">
-                                    Accent color across the app
+                                <p
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="text-xs"
+                                >
+                                    Select color theme across the app
                                 </p>
                             </div>
 
                             <div className="flex items-center gap-3">
                                 {THEME_OPTIONS.map((option) => {
-                                    const isSelected = themeColor === option.id
+                                    const isSelected = theme === option.id
                                     return (
                                         <button
                                             key={option.id}
                                             type="button"
+                                            title={option.label}
                                             aria-label={`Select ${option.label} theme`}
-                                            onClick={() => setThemeColor(option.id)}
-                                            className={`w-10 h-10 rounded-xl ${option.bgClass} transition transform cursor-pointer ${
+                                            onClick={() => setTheme(option.id)}
+                                            style={{
+                                                backgroundColor: option.swatchColor,
+                                                boxShadow: isSelected
+                                                    ? "0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)"
+                                                    : undefined,
+                                            }}
+                                            className={`w-10 h-10 rounded-xl transition transform cursor-pointer ${
                                                 isSelected
-                                                    ? "ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-105"
+                                                    ? "scale-105"
                                                     : "opacity-80 hover:opacity-100"
                                             }`}
                                         />
@@ -350,9 +394,16 @@ function Settings() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
                     <form
                         onSubmit={handleUpdateProfile}
-                        className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-5"
+                        style={{
+                            backgroundColor: "var(--bg-card)",
+                            borderColor: "var(--border-card)",
+                        }}
+                        className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5"
                     >
-                        <h3 className="text-lg font-semibold text-white">
+                        <h3
+                            style={{ color: "var(--text-primary)" }}
+                            className="text-lg font-semibold"
+                        >
                             Edit Profile
                         </h3>
 
@@ -360,7 +411,8 @@ function Settings() {
                             <div>
                                 <label
                                     htmlFor="edit-profile-name"
-                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="block text-sm font-medium mb-1.5"
                                 >
                                     Name
                                 </label>
@@ -371,14 +423,20 @@ function Settings() {
                                     value={editName}
                                     onChange={(e) => setEditName(e.target.value)}
                                     placeholder="Enter your name"
-                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                    style={{
+                                        backgroundColor: "var(--bg-child)",
+                                        borderColor: "var(--border-child)",
+                                        color: "var(--text-primary)",
+                                    }}
+                                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                                 />
                             </div>
 
                             <div>
                                 <label
                                     htmlFor="edit-profile-username"
-                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="block text-sm font-medium mb-1.5"
                                 >
                                     Username
                                 </label>
@@ -389,14 +447,20 @@ function Settings() {
                                     value={editUsername}
                                     onChange={(e) => setEditUsername(e.target.value)}
                                     placeholder="Enter your username"
-                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                    style={{
+                                        backgroundColor: "var(--bg-child)",
+                                        borderColor: "var(--border-child)",
+                                        color: "var(--text-primary)",
+                                    }}
+                                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                                 />
                             </div>
 
                             <div>
                                 <label
                                     htmlFor="edit-profile-email"
-                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="block text-sm font-medium mb-1.5"
                                 >
                                     Email
                                 </label>
@@ -407,7 +471,12 @@ function Settings() {
                                     value={editEmail}
                                     onChange={(e) => setEditEmail(e.target.value)}
                                     placeholder="Enter your email"
-                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                    style={{
+                                        backgroundColor: "var(--bg-child)",
+                                        borderColor: "var(--border-child)",
+                                        color: "var(--text-primary)",
+                                    }}
+                                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                                 />
                             </div>
                         </div>
@@ -423,7 +492,12 @@ function Settings() {
                                 type="button"
                                 disabled={isUpdatingProfile}
                                 onClick={closeEditProfileModal}
-                                className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer disabled:opacity-50"
+                                style={{
+                                    backgroundColor: "var(--btn-secondary-bg)",
+                                    borderColor: "var(--btn-secondary-border)",
+                                    color: "var(--text-primary)",
+                                }}
+                                className="py-2 px-4 rounded-xl hover:opacity-90 text-sm font-medium border transition cursor-pointer disabled:opacity-50"
                             >
                                 Cancel
                             </button>
@@ -431,7 +505,11 @@ function Settings() {
                             <button
                                 type="submit"
                                 disabled={isUpdatingProfile}
-                                className="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition cursor-pointer disabled:opacity-50"
+                                style={{
+                                    backgroundColor: "var(--accent-primary)",
+                                    color: "var(--text-on-accent)",
+                                }}
+                                className="py-2 px-4 rounded-xl hover:opacity-90 text-sm font-medium transition cursor-pointer disabled:opacity-50"
                             >
                                 {isUpdatingProfile ? "Saving..." : "Confirm"}
                             </button>
@@ -445,9 +523,16 @@ function Settings() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
                     <form
                         onSubmit={handleChangePassword}
-                        className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-5"
+                        style={{
+                            backgroundColor: "var(--bg-card)",
+                            borderColor: "var(--border-card)",
+                        }}
+                        className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5"
                     >
-                        <h3 className="text-lg font-semibold text-white">
+                        <h3
+                            style={{ color: "var(--text-primary)" }}
+                            className="text-lg font-semibold"
+                        >
                             Change Password
                         </h3>
 
@@ -455,7 +540,8 @@ function Settings() {
                             <div>
                                 <label
                                     htmlFor="previous-password"
-                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="block text-sm font-medium mb-1.5"
                                 >
                                     Previous Password
                                 </label>
@@ -466,14 +552,20 @@ function Settings() {
                                     value={previousPassword}
                                     onChange={(e) => setPreviousPassword(e.target.value)}
                                     placeholder="Enter previous password"
-                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                    style={{
+                                        backgroundColor: "var(--bg-child)",
+                                        borderColor: "var(--border-child)",
+                                        color: "var(--text-primary)",
+                                    }}
+                                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                                 />
                             </div>
 
                             <div>
                                 <label
                                     htmlFor="new-password"
-                                    className="block text-sm font-medium text-slate-300 mb-1.5"
+                                    style={{ color: "var(--text-secondary)" }}
+                                    className="block text-sm font-medium mb-1.5"
                                 >
                                     New Password
                                 </label>
@@ -484,7 +576,12 @@ function Settings() {
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     placeholder="Enter new password"
-                                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                                    style={{
+                                        backgroundColor: "var(--bg-child)",
+                                        borderColor: "var(--border-child)",
+                                        color: "var(--text-primary)",
+                                    }}
+                                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none"
                                 />
                             </div>
                         </div>
@@ -500,7 +597,12 @@ function Settings() {
                                 type="button"
                                 disabled={isUpdatingPassword}
                                 onClick={closePasswordModal}
-                                className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer disabled:opacity-50"
+                                style={{
+                                    backgroundColor: "var(--btn-secondary-bg)",
+                                    borderColor: "var(--btn-secondary-border)",
+                                    color: "var(--text-primary)",
+                                }}
+                                className="py-2 px-4 rounded-xl hover:opacity-90 text-sm font-medium border transition cursor-pointer disabled:opacity-50"
                             >
                                 Cancel
                             </button>
@@ -508,7 +610,11 @@ function Settings() {
                             <button
                                 type="submit"
                                 disabled={isUpdatingPassword}
-                                className="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition cursor-pointer disabled:opacity-50"
+                                style={{
+                                    backgroundColor: "var(--accent-primary)",
+                                    color: "var(--text-on-accent)",
+                                }}
+                                className="py-2 px-4 rounded-xl hover:opacity-90 text-sm font-medium transition cursor-pointer disabled:opacity-50"
                             >
                                 {isUpdatingPassword ? "Saving..." : "Confirm"}
                             </button>
@@ -520,12 +626,24 @@ function Settings() {
             {/* Delete Profile Confirmation Modal */}
             {showDeleteModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-                    <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-5">
+                    <div
+                        style={{
+                            backgroundColor: "var(--bg-card)",
+                            borderColor: "var(--border-card)",
+                        }}
+                        className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5"
+                    >
                         <div className="space-y-2">
-                            <h3 className="text-lg font-semibold text-white">
+                            <h3
+                                style={{ color: "var(--text-primary)" }}
+                                className="text-lg font-semibold"
+                            >
                                 Delete Profile
                             </h3>
-                            <p className="text-sm text-slate-300">
+                            <p
+                                style={{ color: "var(--text-secondary)" }}
+                                className="text-sm"
+                            >
                                 Are you sure you want to delete your profile? This action cannot be undone and will remove your account and associated data.
                             </p>
                         </div>
@@ -541,7 +659,12 @@ function Settings() {
                                 type="button"
                                 disabled={isDeleting}
                                 onClick={() => setShowDeleteModal(false)}
-                                className="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer disabled:opacity-50"
+                                style={{
+                                    backgroundColor: "var(--btn-secondary-bg)",
+                                    borderColor: "var(--btn-secondary-border)",
+                                    color: "var(--text-primary)",
+                                }}
+                                className="py-2 px-4 rounded-xl hover:opacity-90 text-sm font-medium border transition cursor-pointer disabled:opacity-50"
                             >
                                 No, Cancel
                             </button>

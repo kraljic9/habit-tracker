@@ -6,6 +6,7 @@ import Analysis from './components/Analysis'
 import Community from './components/Community'
 import Settings from './components/Settings'
 import axios from 'axios'
+import { useTheme } from "./hooks/useTheme";
 
 axios.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -20,16 +21,21 @@ axios.interceptors.request.use((config) => {
 })
 
 function App() {
+
+  useTheme(); // applies saved theme to <html> on every page load
+
   return (
     <BrowserRouter>
-      <div className="flex">
+      <div className="min-h-screen flex flex-col lg:flex-row">
         <Nav />
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/analysis" element={<Analysis />} />
-          <Route path="/community" element={<Community />} />
-          <Route path="/settings" element={<Settings />} />
-        </Routes>
+        <div className="min-w-0 flex-1">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/analysis" element={<Analysis />} />
+            <Route path="/community" element={<Community />} />
+            <Route path="/settings" element={<Settings />} />
+          </Routes>
+        </div>
       </div>
     </BrowserRouter>
   )

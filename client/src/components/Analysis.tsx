@@ -10,39 +10,43 @@ import ConsistencyHeatmap from "./Analysis/ConsistencyHeatmap";
 import HabitBrakedown from "./Analysis/HabitBreakdown";
 import MonthlyCompletionChart from "./Analysis/MonthlyCompletionChart";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function Analysis() {
+    const [currentUser, setCurrentUser] = useState<User | null>(() => {
+        const saved = localStorage.getItem('currentUser');
+        return saved ? JSON.parse(saved) : null;
+    });
 
-const [currentUser, setCurrentUser] = useState<User | null>(() => {
-        const saved = localStorage.getItem('currentUser')
-        return saved ? JSON.parse(saved) : null
-    })
-    
-    const [isLogedIn, setIsLogedIn] = useState<boolean>(() => !!currentUser)    
-    
-    const {habits, handleAddHabit} = useCardButtonHooks(
+    const [isLogedIn, setIsLogedIn] = useState<boolean>(() => !!currentUser);
+
+    const { habits, handleAddHabit } = useCardButtonHooks(
         currentUser?.id ? currentUser.id : undefined
     );
 
-    const [userAnalytics, setUserAnalytics] = useState<any>(null); 
+    const [userAnalytics, setUserAnalytics] = useState<any>(null);
     const [loading, setLoading] = useState<boolean>(true);
-
 
     useEffect(() => {
         if (currentUser) {
-            localStorage.setItem('currentUser', JSON.stringify(currentUser))
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
         } else {
-            localStorage.removeItem('currentUser')
+            localStorage.removeItem('currentUser');
         }
-    }, [currentUser])
-    
+    }, [currentUser]);
+
     useEffect(() => {
         const fetchAnalytics = async () => {
-            if (!currentUser) return;
-            
+            if (!currentUser) {
+                setUserAnalytics(null);
+                setLoading(false);
+                return;
+            }
+
+            setLoading(true);
             try {
                 const token = localStorage.getItem('token');
-                const response = await axios.get('http://localhost:5000/api/analytics', {
+                const response = await axios.get(`${API_BASE_URL}/api/analytics`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
@@ -55,61 +59,60 @@ const [currentUser, setCurrentUser] = useState<User | null>(() => {
             }
         };
 
-        
         fetchAnalytics();
     }, [currentUser]);
-    
-console.log(userAnalytics)
 
     return (
-    <DashboardLayout 
-        currentUser={currentUser} 
-        setCurrentUser={setCurrentUser} 
-        isLogedIn={isLogedIn} 
-        setIsLogedIn={setIsLogedIn}
-        handleAddHabit={handleAddHabit}
-        title="Analysis"
-    >
-        {/* Top Row: 3 Equal KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <OverallCompletionCard
-                monthlyRate={userAnalytics?.monthlyRate}
-            />
-            
-            <StreakCard
-                streakCount={userAnalytics?.currentStreak}
-                largestStreak={userAnalytics?.largestStreak}
-            />
-
-            <WeeklyProgressCard
-                weeklyScore={userAnalytics?.weeklyScore}
-            />
-        </div>
-
-        {/* Bottom Row: 2/3 Chart on Left, 1/3 Stacked Cards on Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left Side: Spans 2 columns */}
-            <div className="lg:col-span-2">
-                <MonthlyCompletionChart />
-            </div>
-
-            {/* Right Side: Spans 1 column, stacked vertically */}
-            <div className="flex flex-col gap-6">
-                <ConsistencyHeatmap
-                    completeAmount={userAnalytics?.completeAmount}
+        <DashboardLayout
+            currentUser={currentUser}
+            setCurrentUser={setCurrentUser}
+            isLogedIn={isLogedIn}
+            setIsLogedIn={setIsLogedIn}
+            handleAddHabit={handleAddHabit}
+            title="Analysis"
+        >
+            {/* Top Row: 1 col mobile, 3 cols tablet/desktop */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6 mb-4 sm:mb-5 lg:mb-6">
+                <OverallCompletionCard
+                    monthlyRate={loading ? undefined : userAnalytics?.monthlyRate}
                 />
 
-                <HabitBrakedown 
-                    healthStreak={userAnalytics?.healthStreak} 
-                    codingStreak={userAnalytics?.codingStreak}
-                    fitnessStreak={userAnalytics?.fitnessStreak} 
-                    mindfulnessStreak={userAnalytics?.mindfulnessStreak}
-                    habits={habits}
+                <StreakCard
+                    streakCount={loading ? undefined : userAnalytics?.currentStreak}
+                    largestStreak={loading ? undefined : userAnalytics?.largestStreak}
                 />
+
+                <div className="sm:col-span-2 lg:col-span-1">
+                    <WeeklyProgressCard
+                        weeklyScore={loading ? undefined : userAnalytics?.weeklyScore}
+                    />
+                </div>
             </div>
-        </div>
-    </DashboardLayout>
-);
+
+            {/* Bottom Row: Stacked on mobile/tablet, 2/3 Chart + 1/3 Stacked Cards on desktop */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+                {/* Left Side: Spans 2 columns on desktop */}
+                <div className="lg:col-span-2 min-w-0">
+                    <MonthlyCompletionChart />
+                </div>
+
+                {/* Right Side: Spans 1 column, stacked vertically */}
+                <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6 min-w-0">
+                    <ConsistencyHeatmap
+                        completeAmount={loading ? undefined : userAnalytics?.completeAmount}
+                    />
+
+                    <HabitBrakedown
+                        healthStreak={loading ? undefined : userAnalytics?.healthStreak}
+                        codingStreak={loading ? undefined : userAnalytics?.codingStreak}
+                        fitnessStreak={loading ? undefined : userAnalytics?.fitnessStreak}
+                        mindfulnessStreak={loading ? undefined : userAnalytics?.mindfulnessStreak}
+                        habits={habits}
+                    />
+                </div>
+            </div>
+        </DashboardLayout>
+    );
 }
 
-export default Analysis
+export default Analysis;

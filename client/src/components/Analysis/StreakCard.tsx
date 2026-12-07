@@ -1,23 +1,48 @@
 interface StreakCardProps {
-    streakCount: number,
-    largestStreak: number,
+    streakCount: number;
+    largestStreak: number;
 }
 
 export default function StreakCard({ streakCount, largestStreak }: StreakCardProps) {
+    const safeStreak = streakCount ?? 0;
+    const safeLargest = largestStreak ?? 0;
+
     return (
-       <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-md flex flex-col justify-between text-white">
-            <h3 className="text-sm font-medium text-slate-400">Longest Current Streak</h3>
-            
-            <div className="my-3 flex items-center gap-3">
-                <span className="text-2xl">🔥</span>
-                <span className="text-3xl font-bold ">
-                    {largestStreak === 0 ? 0 : largestStreak} {largestStreak === 1 ? 'Day' : 'Days'}
+        <div
+            style={{
+                backgroundColor: "var(--bg-card)",
+                borderColor: "var(--border-card)",
+                color: "var(--text-primary)",
+            }}
+            className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between transition-colors"
+        >
+            <h3
+                style={{ color: "var(--text-secondary)" }}
+                className="text-xs sm:text-sm font-medium"
+            >
+                Longest Current Streak
+            </h3>
+
+            <div className="my-2.5 sm:my-3 flex items-center gap-2.5 sm:gap-3">
+                <span className="text-xl sm:text-2xl">🔥</span>
+                <span
+                    style={{ color: "var(--text-primary)" }}
+                    className="text-2xl sm:text-3xl font-bold tabular-nums"
+                >
+                    {safeStreak} {safeStreak === 1 ? 'day' : 'days'}
                 </span>
             </div>
 
-            <p className="text-sm text-slate-400">
-                Highscore: <span className="text-orange-300">
-                    {streakCount === 0 ? 0 : streakCount} {streakCount === 1 ? 'day' : 'days'}
+            <p
+                style={{ color: "var(--text-secondary)" }}
+                className="text-xs sm:text-sm"
+            >
+                Highscore:{" "}
+                <span
+                    style={{ color: "var(--accent-primary)" }}
+                    className="font-semibold tabular-nums"
+                >
+                    {safeLargest} {safeLargest === 1 ? 'Day' : 'Days'}
                 </span>
             </p>
         </div>
