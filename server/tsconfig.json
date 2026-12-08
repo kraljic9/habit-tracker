@@ -1,23 +1,18 @@
 {
   "compilerOptions": {
-    // File Layout
-    "rootDir": ".",
+    "rootDir": "./src",
     "outDir": "./dist",
 
-    // Environment Settings
     "module": "nodenext",
     "target": "esnext",
     "types": ["node"],
 
-    // Other Outputs
     "sourceMap": false,
     "declaration": false,
 
-    // Stricter Typechecking Options
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
 
-    // Recommended Options
     "strict": true,
     "jsx": "react-jsx",
     "verbatimModuleSyntax": true,
@@ -25,5 +20,6 @@
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true
-  }
+  },
+  "include": ["src"]
 }
