@@ -71,12 +71,12 @@ export default function Leaderboard() {
     return (
       <div
         key={isPinnedUser ? `pinned-${item.id ?? item.rank}` : item.id ?? item.rank}
-        className="flex items-center justify-between gap-2.5 sm:gap-3 py-2.5 sm:py-3 first:pt-1 last:pb-0"
+        className="flex items-center justify-between gap-2 sm:gap-3 py-2 sm:py-3 first:pt-1 last:pb-0"
       >
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span
             style={rankBadge.style}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tabular-nums ${rankBadge.className}`}
+            className={`flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tabular-nums ${rankBadge.className}`}
           >
             {item.rank}
           </span>
@@ -87,7 +87,7 @@ export default function Leaderboard() {
               borderColor: "var(--border-child)",
               color: "var(--accent-primary)",
             }}
-            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border text-xs sm:text-sm font-semibold"
+            className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border text-xs sm:text-sm font-semibold"
           >
             {item.name?.[0]?.toUpperCase() ??
               item.username?.[0]?.toUpperCase() ??
@@ -95,7 +95,7 @@ export default function Leaderboard() {
           </div>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5">
               <p
                 style={{ color: "var(--text-primary)" }}
                 className="truncate text-xs sm:text-sm font-medium"
@@ -114,7 +114,7 @@ export default function Leaderboard() {
             {item.name && (
               <p
                 style={{ color: "var(--text-secondary)" }}
-                className="truncate text-xs"
+                className="hidden sm:block truncate text-xs"
               >
                 {item.name}
               </p>
@@ -124,12 +124,12 @@ export default function Leaderboard() {
 
         <div
           style={{ color: "var(--text-primary)" }}
-          className="shrink-0 text-right text-xs sm:text-sm font-semibold tabular-nums"
+          className="shrink-0 text-right text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap"
         >
           {item.totalstreak ?? 0}{" "}
           <span
             style={{ color: "var(--text-secondary)" }}
-            className="text-xs font-normal"
+            className="text-[11px] sm:text-xs font-normal"
           >
             {item.totalstreak === 1 ? "Day" : "Days"}
           </span>
@@ -145,13 +145,13 @@ export default function Leaderboard() {
         borderColor: "var(--border-card)",
         color: "var(--text-primary)",
       }}
-      className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors"
+      className="h-full flex flex-col border p-3.5 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors"
     >
-      <div className="mb-3.5 sm:mb-4 flex items-start justify-between gap-2">
-        <div>
+      <div className="mb-3 sm:mb-4 flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <h3
             style={{ color: "var(--text-secondary)" }}
-            className="text-xs sm:text-sm font-medium"
+            className="text-xs sm:text-sm font-medium truncate"
           >
             Top 10 members
           </h3>
@@ -165,7 +165,7 @@ export default function Leaderboard() {
 
         <span
           style={{ color: "var(--text-secondary)" }}
-          className="text-xs font-medium shrink-0"
+          className="text-[11px] sm:text-xs font-medium shrink-0"
         >
           Total habits daily
         </span>
@@ -173,7 +173,7 @@ export default function Leaderboard() {
 
       <div
         style={{ borderColor: "var(--border-child)" }}
-        className="max-h-[200px] sm:max-h-[220px] overflow-y-auto pr-1.5 sm:pr-2 divide-y divide-current/10"
+        className="max-h-[200px] sm:max-h-[220px] overflow-y-auto pr-1 sm:pr-2 divide-y divide-current/10"
       >
         {rows.map((item: any) => renderLeaderboardRow(item, false))}
       </div>
@@ -181,7 +181,7 @@ export default function Leaderboard() {
       {currentUserRow && (
         <div
           style={{ borderColor: "var(--border-child)" }}
-          className="mt-3 border-t pt-2"
+          className="mt-auto pt-2 border-t"
         >
           {renderLeaderboardRow(currentUserRow, true)}
         </div>

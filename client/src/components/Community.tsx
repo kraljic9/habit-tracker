@@ -39,23 +39,23 @@ function Community() {
             title="Community"
         >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
-                <div className="min-w-0">
+                <div style={{ animationDelay: "0ms" }} className="animate-habitly-enter min-w-0">
                     <CommunityGroups
                         setCommunityVersion={setCommunityVersion}
                     />
                 </div>
 
-                <div className="min-w-0 h-full">
+                <div style={{ animationDelay: "50ms" }} className="animate-habitly-enter min-w-0 h-full">
                     <MileStones
                         communityVersion={communityVersion}
                     />
                 </div>
 
-                <div className="sm:col-span-2 lg:col-span-1 min-w-0">
+                <div style={{ animationDelay: "100ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-1 min-w-0">
                     <Leaderboard />
                 </div>
 
-                <div className="sm:col-span-2 lg:col-span-3 min-w-0">
+                <div style={{ animationDelay: "150ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-3 min-w-0">
                     <GroupChallenges
                         communityVersion={communityVersion}
                     />

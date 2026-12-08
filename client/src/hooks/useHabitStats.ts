@@ -9,7 +9,7 @@ export interface HabitStats {
 }
 
 export function useHabitStats(habits: Habit[]): HabitStats {
-        return useMemo(() => {
+    return useMemo(() => {
         if (habits.length === 0) {
             return { dailyProgress: 0, totalCompletedToday: 0, totalHabits: 0, maxStreak: 0 };
         }
@@ -24,10 +24,13 @@ export function useHabitStats(habits: Habit[]): HabitStats {
             if (habit.metric.kind === "boolean") {
                 habitPercent = habit.metric.completed ? 100 : 0;
             } else if (habit.metric.kind === "numeric") {
-                habitPercent = Math.min((habit.metric.current / habit.metric.target) * 100, 100);
+                const current = Number(habit.metric.current) || 0;
+                const target = Number(habit.metric.target) || 0;
+                habitPercent = target > 0 ? Math.max(0, Math.min((current / target) * 100, 100)) : 0;
             } else if (habit.metric.kind === "timer") {
-                const targetSecs = habit.metric.targetMinutes * 60;
-                habitPercent = Math.min(((habit.metric.durationSeconds ?? 0) / targetSecs) * 100, 100);
+                const targetSecs = (Number(habit.metric.targetMinutes) || 0) * 60;
+                const elapsedSecs = Number(habit.metric.durationSeconds) || 0;
+                habitPercent = targetSecs > 0 ? Math.max(0, Math.min((elapsedSecs / targetSecs) * 100, 100)) : 0;
             }
 
             if (habitPercent >= 100) {
@@ -41,12 +44,14 @@ export function useHabitStats(habits: Habit[]): HabitStats {
             totalProgressSum += habitPercent;
         });
 
+        const rawAvg = totalProgressSum / habits.length;
+        const dailyProgress = Number.isFinite(rawAvg) ? Math.round(rawAvg) : 0;
+
         return {
-            dailyProgress: Math.round(totalProgressSum / habits.length),
+            dailyProgress,
             totalCompletedToday: completedCount,
             totalHabits: habits.length,
             maxStreak: maxStreakVal,
         };
-
     }, [habits]);
-}
+}   

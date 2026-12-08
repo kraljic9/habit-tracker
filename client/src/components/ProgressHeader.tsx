@@ -30,7 +30,7 @@ export default function ProgressHeader({
 
   return (
     <>
-     {/* Daily Progress */}
+      {/* Daily Progress */}
       <div
         style={cardStyle}
         className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between transition-colors"
@@ -111,7 +111,7 @@ export default function ProgressHeader({
       {/* Daily Goals Completed */}
       <div
         style={cardStyle}
-        className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between gap-2 transition-colors"
+        className="sm:col-span-2 lg:col-span-1 border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between gap-2 transition-colors"
       >
         <p
           style={{ color: "var(--text-secondary)" }}

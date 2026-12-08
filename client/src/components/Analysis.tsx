@@ -73,16 +73,20 @@ function Analysis() {
         >
             {/* Top Row: 1 col mobile, 3 cols tablet/desktop */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6 mb-4 sm:mb-5 lg:mb-6">
-                <OverallCompletionCard
-                    monthlyRate={loading ? undefined : userAnalytics?.monthlyRate}
-                />
+                <div style={{ animationDelay: "0ms" }} className="animate-habitly-enter min-w-0">
+                    <OverallCompletionCard
+                        monthlyRate={loading ? undefined : userAnalytics?.monthlyRate}
+                    />
+                </div>
 
-                <StreakCard
-                    streakCount={loading ? undefined : userAnalytics?.currentStreak}
-                    largestStreak={loading ? undefined : userAnalytics?.largestStreak}
-                />
+                <div style={{ animationDelay: "50ms" }} className="animate-habitly-enter min-w-0">
+                    <StreakCard
+                        streakCount={loading ? undefined : userAnalytics?.currentStreak}
+                        largestStreak={loading ? undefined : userAnalytics?.largestStreak}
+                    />
+                </div>
 
-                <div className="sm:col-span-2 lg:col-span-1">
+                <div style={{ animationDelay: "100ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-1 min-w-0">
                     <WeeklyProgressCard
                         weeklyScore={loading ? undefined : userAnalytics?.weeklyScore}
                     />
@@ -92,23 +96,27 @@ function Analysis() {
             {/* Bottom Row: Stacked on mobile/tablet, 2/3 Chart + 1/3 Stacked Cards on desktop */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                 {/* Left Side: Spans 2 columns on desktop */}
-                <div className="lg:col-span-2 min-w-0">
+                <div style={{ animationDelay: "140ms" }} className="animate-habitly-enter lg:col-span-2 min-w-0">
                     <MonthlyCompletionChart />
                 </div>
 
                 {/* Right Side: Spans 1 column, stacked vertically */}
                 <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6 min-w-0">
-                    <ConsistencyHeatmap
-                        completeAmount={loading ? undefined : userAnalytics?.completeAmount}
-                    />
+                    <div style={{ animationDelay: "180ms" }} className="animate-habitly-enter min-w-0">
+                        <ConsistencyHeatmap
+                            completeAmount={loading ? undefined : userAnalytics?.completeAmount}
+                        />
+                    </div>
 
-                    <HabitBrakedown
-                        healthStreak={loading ? undefined : userAnalytics?.healthStreak}
-                        codingStreak={loading ? undefined : userAnalytics?.codingStreak}
-                        fitnessStreak={loading ? undefined : userAnalytics?.fitnessStreak}
-                        mindfulnessStreak={loading ? undefined : userAnalytics?.mindfulnessStreak}
-                        habits={habits}
-                    />
+                    <div style={{ animationDelay: "220ms" }} className="animate-habitly-enter min-w-0">
+                        <HabitBrakedown
+                            healthStreak={loading ? undefined : userAnalytics?.healthStreak}
+                            codingStreak={loading ? undefined : userAnalytics?.codingStreak}
+                            fitnessStreak={loading ? undefined : userAnalytics?.fitnessStreak}
+                            mindfulnessStreak={loading ? undefined : userAnalytics?.mindfulnessStreak}
+                            habits={habits}
+                        />
+                    </div>
                 </div>
             </div>
         </DashboardLayout>

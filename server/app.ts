@@ -570,29 +570,46 @@ app.put('/api/habits/:id', authenticateToken, async (req, res) => {
 // DELETE habits
 
 app.delete('/api/habits/:id', authenticateToken, async (req, res) => {
-    try{
+  const client = await pool.connect();
+  try {
     const habitId = Number(req.params.id);
-    
-    const queryText = `
-        DELETE FROM habits
-        WHERE id = $1
-        RETURNING *
-    ` ;
+    if (!Number.isInteger(habitId) || habitId <= 0) {
+      return res.status(400).json({ message: 'Invalid habit ID' });
+    }
 
-    const value = [habitId]
-    const result = await pool.query(queryText, value);
-    
+    const userId = (req as any).user?.id ?? (req as any).user?.userId;
+
+    await client.query('BEGIN');
+
+    await client.query('DELETE FROM habit_logs WHERE habit_id = $1', [habitId]);
+
+    const result = await client.query(
+    `DELETE FROM habits
+    WHERE id = $1 AND userid = $2
+    RETURNING *`,
+    [habitId, userId]
+    );
+
+    await client.query('COMMIT');
+
     if (result.rowCount === 0) {
-    res.status(404).json({ message: 'Habit not found' });
-    return;
-}
+      return res.status(404).json({ message: 'Habit not found' });
+    }
 
-    res.status(200).json(result.rows);
-} catch(err: any) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
-}
-})
+    return res.status(200).json(result.rows[0]);
+  } catch (err: any) {
+    await client.query('ROLLBACK');
+    console.error('DELETE /api/habits/:id error:', err.code, err.message);
+
+    if (err.code === '23503') {
+      return res.status(409).json({ message: 'Cannot delete habit while related records exist' });
+    }
+
+    return res.status(500).json({ message: 'Server Error' });
+  } finally {
+    client.release();
+  }
+});
 
 // Connection check
 

@@ -190,6 +190,7 @@ function Settings() {
     const displayName = currentUser?.name || currentUser?.username || "User"
     const displayEmail = currentUser?.email || "user@example.com"
     const initials = displayName.slice(0, 1).toUpperCase()
+
     return (
         <DashboardLayout
             currentUser={currentUser}
@@ -205,8 +206,9 @@ function Settings() {
                     style={{
                         backgroundColor: "var(--bg-card)",
                         borderColor: "var(--border-card)",
+                        animationDelay: "0ms",
                     }}
-                    className="w-full rounded-2xl border p-6 shadow-lg flex flex-col justify-between gap-6 transition-colors"
+                    className="animate-habitly-enter w-full rounded-2xl border p-6 shadow-lg flex flex-col justify-between gap-6 transition-colors"
                 >
                     <div>
                         <h2
@@ -294,8 +296,9 @@ function Settings() {
                     style={{
                         backgroundColor: "var(--bg-card)",
                         borderColor: "var(--border-card)",
+                        animationDelay: "60ms",
                     }}
-                    className="w-full rounded-2xl border p-6 shadow-lg flex flex-col justify-between gap-6 transition-colors"
+                    className="animate-habitly-enter w-full rounded-2xl border p-6 shadow-lg flex flex-col justify-between gap-6 transition-colors"
                 >
                     <h2
                         style={{ color: "var(--text-primary)" }}

@@ -68,11 +68,17 @@ function Dashboard() {
             handleAddHabit={handleAddHabit}
             title="My daily habits"
         >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+            <div
+                style={{ animationDelay: "0ms" }}
+                className="animate-habitly-enter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6"
+            >
                 <ProgressHeader stats={stats} currentStreak={currentStreak} />
             </div>
 
-            <div className="flex flex-col gap-3 sm:gap-4 mt-5 sm:mt-6">
+            <div
+                style={{ animationDelay: "80ms" }}
+                className="animate-habitly-enter flex flex-col gap-3 sm:gap-4 mt-5 sm:mt-6"
+            >
                 <p
                     style={{ color: "var(--text-secondary)" }}
                     className="text-xs font-semibold uppercase tracking-wider"

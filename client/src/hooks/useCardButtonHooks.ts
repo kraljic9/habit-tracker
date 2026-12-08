@@ -90,14 +90,6 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
     }
   };
 
-  // Sync habit edit
-  const syncHabitWithServer = async (updatedHabit: Habit) => {
-    try {
-      await axios.put(`${API_BASE_URL}/api/habits/${updatedHabit.id}`, updatedHabit);
-    } catch (err) {
-      console.error("Failed to persist habit update", err);
-    }
-  };
 
   // Patch toggle complete
   const patchHabitStatus = async (id: number, isComplete: boolean) => {
