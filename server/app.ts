@@ -1,9 +1,9 @@
+import "dotenv/config";
 import express from 'express';
 import cors from 'cors';
 import type{ Habit, User} from './type.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import 'dotenv/config'
 import pool from './db.js';
 import { authenticateToken } from './auth.js';
 import analyticsRouter, { syncUserTotalStreak } from './analytics.js';
