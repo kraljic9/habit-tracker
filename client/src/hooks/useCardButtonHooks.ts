@@ -9,8 +9,11 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
   const [habits, setHabits] = useState<Habit[]>([]);
 
   // Habit Timer Tick Interval
+  // Habit Timer Tick Interval
   useEffect(() => {
     const interval = setInterval(() => {
+      const completedTimers: { id: number; totalSeconds: number }[] = [];
+
       setHabits((prevHabits) =>
         prevHabits.map((habit) => {
           if (
@@ -26,6 +29,10 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
           const targetSeconds = habit.metric.targetMinutes * 60;
           const isNewlyCompleted = nextSecond === targetSeconds;
 
+          if (isNewlyCompleted) {
+            completedTimers.push({ id: habit.id, totalSeconds: nextSecond });
+          }
+
           return {
             ...habit,
             streak: isNewlyCompleted ? habit.streak + 1 : habit.streak,
@@ -37,11 +44,14 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
           };
         })
       );
+
+      completedTimers.forEach(({ id, totalSeconds }) => {
+        patchTimer(id, totalSeconds);
+      });
     }, 1000);
 
     return () => clearInterval(interval);
   }, []);
-
   // Display users habits
   useEffect(() => {
     console.log("Current userId value:", userId, typeof userId);
