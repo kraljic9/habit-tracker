@@ -1,20 +1,34 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import type { User } from "../../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 interface MilestonesProps {
+  currentUser: User | null;
+  isLogedIn: boolean;
   communityVersion: number | null;
 }
 
-export default function MileStones({ communityVersion }: MilestonesProps) {
+export default function MileStones({
+  currentUser,
+  isLogedIn,
+  communityVersion,
+}: MilestonesProps) {
   const [milestonesList, setMilestonesList] = useState<any>(null);
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!isLogedIn || !currentUser || !token) {
+      setMilestonesList(null);
+      return;
+    }
+
+    let isCancelled = false;
+
     const fetchMilestoneData = async () => {
       try {
-        const token = localStorage.getItem("token");
-
         const response = await axios.get(
           `${API_BASE_URL}/api/community/milestones`,
           {
@@ -24,15 +38,24 @@ export default function MileStones({ communityVersion }: MilestonesProps) {
           }
         );
 
-        setMilestonesList(response.data);
+        if (!isCancelled) {
+          setMilestonesList(response.data);
+        }
       } catch (err) {
+        if (!isCancelled) {
+          setMilestonesList(null);
+        }
         console.log("Error accured while fetching milestones data");
         console.log(err);
       }
     };
 
     fetchMilestoneData();
-  }, [communityVersion]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [communityVersion, currentUser, isLogedIn]);
 
   async function addReaction(id: number) {
     try {
@@ -50,7 +73,7 @@ export default function MileStones({ communityVersion }: MilestonesProps) {
 
       setMilestonesList((prev: any) => ({
         ...prev,
-        milestones: prev.milestones.map((milestone: any) =>
+        milestones: prev?.milestones?.map((milestone: any) =>
           milestone.id === id
             ? {
                 ...milestone,
@@ -58,7 +81,7 @@ export default function MileStones({ communityVersion }: MilestonesProps) {
                 liked_by_me: true,
               }
             : milestone
-        ),
+        ) ?? [],
       }));
     } catch (err) {
       console.log("Error accured while fetching milestones data");
@@ -81,7 +104,7 @@ export default function MileStones({ communityVersion }: MilestonesProps) {
 
       setMilestonesList((prev: any) => ({
         ...prev,
-        milestones: prev.milestones.map((milestone: any) =>
+        milestones: prev?.milestones?.map((milestone: any) =>
           milestone.id === id
             ? {
                 ...milestone,
@@ -89,7 +112,7 @@ export default function MileStones({ communityVersion }: MilestonesProps) {
                 liked_by_me: false,
               }
             : milestone
-        ),
+        ) ?? [],
       }));
     } catch (err) {
       console.log("Error accured while fetching milestones data");

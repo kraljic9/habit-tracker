@@ -1,56 +1,80 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import type { User } from "../../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 interface LeaderboardProps {
-  communityVersion: number | null
+  currentUser: User | null;
+  isLogedIn: boolean;
+  communityVersion: number | null;
 }
 
-
-export default function Leaderboard({communityVersion} : LeaderboardProps) {
+export default function Leaderboard({
+  currentUser,
+  isLogedIn,
+  communityVersion,
+}: LeaderboardProps) {
   const [leaderboard, setLeaderBoard] = useState<any>(null);
-  
-  
-  const fetchLeaderBoard = async () => {
-    try {
-      const token = localStorage.getItem("token");
 
-      const result = await axios.get(
-        `${API_BASE_URL}/api/community/leaderboard`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      setLeaderBoard(result.data);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-  
   useEffect(() => {
-  fetchLeaderBoard();
-  }, [communityVersion]);
- 
+    const token = localStorage.getItem("token");
+
+    if (!isLogedIn || !currentUser || !token) {
+      setLeaderBoard(null);
+      return;
+    }
+
+    let isCancelled = false;
+
+    const fetchLeaderBoard = async () => {
+      try {
+        const result = await axios.get(
+          `${API_BASE_URL}/api/community/leaderboard`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!isCancelled) {
+          setLeaderBoard(result.data);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          setLeaderBoard(null);
+        }
+        console.log(err);
+      }
+    };
+
+    fetchLeaderBoard();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [communityVersion, currentUser, isLogedIn]);
+
   const getRankBadgeStyle = (rank: number) => {
     if (rank === 1) {
       return {
-        className: "border-amber-500/40 bg-amber-500/15 text-amber-500 dark:text-amber-300",
+        className:
+          "border-amber-500/40 bg-amber-500/15 text-amber-500 dark:text-amber-300",
         style: undefined,
       };
     }
     if (rank === 2) {
       return {
-        className: "border-slate-400/40 bg-slate-400/15 text-slate-600 dark:text-slate-200",
+        className:
+          "border-slate-400/40 bg-slate-400/15 text-slate-600 dark:text-slate-200",
         style: undefined,
       };
     }
     if (rank === 3) {
       return {
-        className: "border-orange-500/40 bg-orange-500/15 text-orange-500 dark:text-orange-300",
+        className:
+          "border-orange-500/40 bg-orange-500/15 text-orange-500 dark:text-orange-300",
         style: undefined,
       };
     }
@@ -73,8 +97,6 @@ export default function Leaderboard({communityVersion} : LeaderboardProps) {
 
   const renderLeaderboardRow = (item: any, isPinnedUser = false) => {
     const rankBadge = getRankBadgeStyle(Number(item.rank));
-
-  
 
     return (
       <div

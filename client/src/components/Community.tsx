@@ -27,7 +27,10 @@ function Community() {
     } else {
       localStorage.removeItem("currentUser");
     }
-  }, [currentUser]);
+
+    // Trigger child components to re-fetch or clear when auth state changes
+    setCommunityVersion((prev) => (prev ?? 0) + 1);
+}, [currentUser]);
 
   return (
     <DashboardLayout
@@ -42,19 +45,35 @@ function Community() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
         <div style={{ animationDelay: "0ms" }} className="animate-habitly-enter min-w-0">
-          <CommunityGroups setCommunityVersion={setCommunityVersion} />
+          <CommunityGroups
+            currentUser={currentUser}
+            isLogedIn={isLogedIn}
+            setCommunityVersion={setCommunityVersion}
+          />
         </div>
 
         <div style={{ animationDelay: "50ms" }} className="animate-habitly-enter min-w-0 h-full">
-          <MileStones communityVersion={communityVersion} />
+          <MileStones
+            currentUser={currentUser}
+            isLogedIn={isLogedIn}
+            communityVersion={communityVersion}
+          />
         </div>
 
         <div style={{ animationDelay: "100ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-1 min-w-0">
-          <Leaderboard communityVersion={communityVersion} />
+          <Leaderboard
+            currentUser={currentUser}
+            isLogedIn={isLogedIn}
+            communityVersion={communityVersion}
+          />
         </div>
 
         <div style={{ animationDelay: "150ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-3 min-w-0">
-          <GroupChallenges communityVersion={communityVersion} />
+          <GroupChallenges
+            currentUser={currentUser}
+            isLogedIn={isLogedIn}
+            communityVersion={communityVersion}
+          />
         </div>
       </div>
     </DashboardLayout>

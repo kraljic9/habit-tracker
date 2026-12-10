@@ -1,48 +1,63 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import type { User } from "../../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 interface CommunityProps {
-    setCommunityVersion: React.Dispatch<React.SetStateAction<number | null>>
+    currentUser: User | null;
+    isLogedIn: boolean;
+    setCommunityVersion: React.Dispatch<React.SetStateAction<number | null>>;
 }
 
-export default function CommunityGroups({ setCommunityVersion }: CommunityProps) {
+export default function CommunityGroups({
+    currentUser,
+    isLogedIn,
+    setCommunityVersion,
+}: CommunityProps) {
     const [groupData, setGroupData] = useState<any>(null);
 
     const onMembershipChange = () => {
-        setCommunityVersion((prev: any) => (prev ?? 0) + 1);
+        setCommunityVersion((prev) => (prev ?? 0) + 1);
     };
 
-    const fetchGroupData = async () => {
+    const fetchGroupData = async (token: string) => {
         try {
-            const token = localStorage.getItem('token');
             const response = await axios.get(`${API_BASE_URL}/api/community`, {
                 headers: {
-                    Authorization: `Bearer ${token}`
-                }
+                    Authorization: `Bearer ${token}`,
+                },
             });
 
             setGroupData(response.data);
         } catch (err) {
-            console.log(err, 'Error: failed to fetch group data');
+            setGroupData(null);
+            console.log(err, "Error: failed to fetch group data");
         }
     };
 
     useEffect(() => {
-        fetchGroupData();
-    }, []);
+        const token = localStorage.getItem("token");
+
+        if (!isLogedIn || !currentUser || !token) {
+            setGroupData(null);
+            return;
+        }
+
+        fetchGroupData(token);
+    }, [currentUser, isLogedIn]);
 
     const categoryGroups: Record<string, { containerStyle: string }> = {
-        health: { containerStyle: 'bg-red-600 text-white' },
-        coding: { containerStyle: 'bg-blue-600 text-white' },
-        fitness: { containerStyle: 'bg-emerald-600 text-white' },
-        mindfulness: { containerStyle: 'bg-purple-600 text-white' },
+        health: { containerStyle: "bg-red-600 text-white" },
+        coding: { containerStyle: "bg-blue-600 text-white" },
+        fitness: { containerStyle: "bg-emerald-600 text-white" },
+        mindfulness: { containerStyle: "bg-purple-600 text-white" },
     };
 
     const addMember = async (id: any) => {
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem("token");
+            if (!token) return;
 
             await axios.post(
                 `${API_BASE_URL}/api/community/${id}`,
@@ -52,27 +67,28 @@ export default function CommunityGroups({ setCommunityVersion }: CommunityProps)
                 }
             );
 
-            fetchGroupData();
+            await fetchGroupData(token);
             onMembershipChange();
         } catch (err) {
-            console.log(err, 'Error accured while joining group');
+            console.log(err, "Error accured while joining group");
         }
     };
 
     const removeMember = async (id: any) => {
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem("token");
+            if (!token) return;
 
             await axios.delete(`${API_BASE_URL}/api/community/${id}`, {
                 headers: {
-                    Authorization: `Bearer ${token}`
-                }
+                    Authorization: `Bearer ${token}`,
+                },
             });
 
-            fetchGroupData();
+            await fetchGroupData(token);
             onMembershipChange();
         } catch (err) {
-            console.log(err, 'Error accured while leaving group');
+            console.log(err, "Error accured while leaving group");
         }
     };
 
@@ -104,7 +120,7 @@ export default function CommunityGroups({ setCommunityVersion }: CommunityProps)
                 {groupData?.groups?.map((group: any) => {
                     const badgeStyle =
                         categoryGroups[group.slug]?.containerStyle ||
-                        'bg-slate-700 text-white';
+                        "bg-slate-700 text-white";
 
                     return (
                         <div

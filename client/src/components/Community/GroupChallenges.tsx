@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import type { User } from "../../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -23,7 +24,9 @@ interface ChallengeItem {
     participants: ParticipantItem[];
 }
 
-interface CommunityGroupsProps {
+interface GroupChallengesProps {
+    currentUser: User | null;
+    isLogedIn: boolean;
     communityVersion: number | null;
 }
 
@@ -87,37 +90,63 @@ function getChallengeStatus(challenge: ChallengeItem) {
     };
 }
 
-export default function GroupChallenges({ communityVersion }: CommunityGroupsProps) {
+export default function GroupChallenges({
+    currentUser,
+    isLogedIn,
+    communityVersion,
+}: GroupChallengesProps) {
     const [challenges, setChallenges] = useState<ChallengeItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    async function fetchChallenges() {
-        try {
-            setError(null);
-            const token = localStorage.getItem("token");
-
-            const response = await axios.get<{ challenges: ChallengeItem[] }>(
-                `${API_BASE_URL}/api/community/challenges`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            setChallenges(response.data.challenges ?? []);
-        } catch (err) {
-            console.error("Error occurred while fetching challenges list:", err);
-            setError("Failed to load group challenges.");
-        } finally {
-            setLoading(false);
-        }
-    }
-
     useEffect(() => {
+        const token = localStorage.getItem("token");
+
+        if (!isLogedIn || !currentUser || !token) {
+            setChallenges([]);
+            setError(null);
+            setLoading(false);
+            return;
+        }
+
+        let isCancelled = false;
+
+        async function fetchChallenges() {
+            setLoading(true);
+            setError(null);
+
+            try {
+                const response = await axios.get<{ challenges: ChallengeItem[] }>(
+                    `${API_BASE_URL}/api/community/challenges`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                        },
+                    }
+                );
+
+                if (!isCancelled) {
+                    setChallenges(response.data.challenges ?? []);
+                }
+            } catch (err) {
+                if (!isCancelled) {
+                    console.error("Error occurred while fetching challenges list:", err);
+                    setChallenges([]);
+                    setError("Failed to load group challenges.");
+                }
+            } finally {
+                if (!isCancelled) {
+                    setLoading(false);
+                }
+            }
+        }
+
         fetchChallenges();
-    }, [communityVersion]);
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [communityVersion, currentUser, isLogedIn]);
 
     const cardStyle = {
         backgroundColor: "var(--bg-card)",
