@@ -12,11 +12,8 @@ export interface AuthRequest extends Request {
 }
 
 export function authenticateToken(req: AuthRequest, res: Response, next: NextFunction) {
-    
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
-
-    console.log("Extracted Token:", token);
 
     if (!token) {
         res.status(401).json({ error: 'Access token missing' });
@@ -25,10 +22,11 @@ export function authenticateToken(req: AuthRequest, res: Response, next: NextFun
 
     jwt.verify(token, JWT_SECRET, (err, user) => {
         if (err) {
+            console.error('JWT verification failed:', err.message);
             res.status(403).json({ error: 'Invalid or expired token' });
             return;
         }
         req.user = user as { userId: number; email: string };
         next();
-    })
+    });
 }
