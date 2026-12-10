@@ -48,6 +48,8 @@ interface DashboardLayoutProps {
   setIsLogedIn: React.Dispatch<React.SetStateAction<boolean>>;
   handleAddHabit: (habit: any) => void;
   title: string;
+  communityVersion?: number | null;
+  setCommunityVersion?: React.Dispatch<React.SetStateAction<number | null>>;
 }
 
 export function DashboardLayout({
@@ -58,6 +60,7 @@ export function DashboardLayout({
   setIsLogedIn,
   handleAddHabit,
   title,
+  setCommunityVersion
 }: DashboardLayoutProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAccountModelOpen, setIsAccountModelOpen] = useState(false);
@@ -168,6 +171,7 @@ export function DashboardLayout({
         <AdminChallengeForm
           isOpen={toggleAdminForm}
           onClose={() => setToggleAdminForm(false)}
+          onSuccess={() => setCommunityVersion?.((prev) => (prev ?? 0) + 1)}
         />
       )}
 

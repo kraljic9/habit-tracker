@@ -36,6 +36,8 @@ function Community() {
             isLogedIn={isLogedIn}
             setIsLogedIn={setIsLogedIn}
             handleAddHabit={handleAddHabit}
+            communityVersion={communityVersion}
+            setCommunityVersion={setCommunityVersion}
             title="Community"
         >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
@@ -58,6 +60,7 @@ function Community() {
                 <div style={{ animationDelay: "150ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-3 min-w-0">
                     <GroupChallenges
                         communityVersion={communityVersion}
+                        onChallengeCreated={() => setCommunityVersion((prev) => (prev ?? 0) + 1)}
                     />
                 </div>
             </div>
