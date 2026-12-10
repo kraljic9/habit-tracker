@@ -40,28 +40,26 @@ export default function HabitBrakedown({
                 Habit Breakdown
             </h3>
 
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3.5 sm:space-y-4">
                 {categories.map((cat) => (
-                    <div
-                        key={cat.name}
-                        className="grid grid-cols-[auto_5.25rem_minmax(2rem,5rem)] sm:grid-cols-[auto_5.75rem_minmax(2.5rem,5.5rem)] items-center justify-between gap-2 sm:gap-3 text-sm"
-                    >
-                        {/* Category Pill Badge */}
-                        <span
-                            className={`w-24 sm:w-28 text-center px-2.5 sm:px-3 py-1 rounded-full text-xs font-medium truncate ${cat.badgeStyle}`}
-                        >
-                            {cat.name}
-                        </span>
+                    <div key={cat.name} className="space-y-1.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                            <span
+                                className={`px-2.5 sm:px-3 py-1 rounded-full text-xs font-medium shrink-0 ${cat.badgeStyle}`}
+                            >
+                                {cat.name}
+                            </span>
 
-                        {/* Streak Count */}
-                        <span
-                            style={{ color: "var(--text-secondary)" }}
-                            className="font-medium flex items-center justify-end gap-1 whitespace-nowrap text-xs sm:text-sm tabular-nums"
-                        >
-                            🔥 {cat.streak} {cat.streak === 1 ? 'Day' : 'Days'}
-                        </span>
+                            <div
+                                style={{ color: "var(--text-secondary)" }}
+                                className="flex items-center gap-1 whitespace-nowrap text-xs sm:text-sm font-medium tabular-nums shrink-0"
+                            >
+                                <span>🔥</span>
+                                <span>{cat.streak}</span>
+                                <span>{cat.streak === 1 ? 'Day' : 'Days'}</span>
+                            </div>
+                        </div>
 
-                        {/* Progress Bar */}
                         <div
                             style={{ backgroundColor: "var(--bg-child)" }}
                             className="w-full rounded-full h-2 overflow-hidden"
