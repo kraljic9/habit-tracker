@@ -1,14 +1,22 @@
 import axios from "axios";
 import type { Habit } from "../types";
 import type { CardButtonHooksReturn } from "../types";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
+type SetCommunityVersion = Dispatch<SetStateAction<number | null>>;
+
+export function useCardButtonHooks(
+  userId?: number,
+  setCommunityVersion?: SetCommunityVersion
+): CardButtonHooksReturn {
   const [habits, setHabits] = useState<Habit[]>([]);
 
-  // Habit Timer Tick Interval
+  const bumpCommunityVersion = () => {
+    setCommunityVersion?.((prev) => (prev ?? 0) + 1);
+  };
+
   // Habit Timer Tick Interval
   useEffect(() => {
     const interval = setInterval(() => {
@@ -52,6 +60,7 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
 
     return () => clearInterval(interval);
   }, []);
+
   // Display users habits
   useEffect(() => {
     console.log("Current userId value:", userId, typeof userId);
@@ -95,11 +104,11 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
       await axios.delete(`${API_BASE_URL}/api/habits/${id}`);
 
       setHabits((prev) => prev.filter((habit) => habit.id !== id));
+      bumpCommunityVersion();
     } catch (err) {
       console.log("Failed to delete habit", err);
     }
   };
-
 
   // Patch toggle complete
   const patchHabitStatus = async (id: number, isComplete: boolean) => {
@@ -111,6 +120,7 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
       setHabits((prevHabits) =>
         prevHabits.map((habit) => (habit.id === id ? response.data : habit))
       );
+      bumpCommunityVersion();
     } catch (err) {
       console.error("Failed to update habit status", err);
     }
@@ -126,6 +136,7 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
       setHabits((prevHabits) =>
         prevHabits.map((habit) => (habit.id === id ? response.data : habit))
       );
+      bumpCommunityVersion();
     } catch (err) {
       console.error("Failed to update habit status", err);
     }
@@ -141,6 +152,7 @@ export function useCardButtonHooks(userId?: number): CardButtonHooksReturn {
       setHabits((prevHabits) =>
         prevHabits.map((habit) => (habit.id === id ? response.data : habit))
       );
+      bumpCommunityVersion();
     } catch (err) {
       console.error("Failed to update habit status", err);
     }
