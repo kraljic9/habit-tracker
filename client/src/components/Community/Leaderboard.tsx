@@ -3,9 +3,15 @@ import { useEffect, useState } from "react";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-export default function Leaderboard() {
-  const [leaderboard, setLeaderBoard] = useState<any>(null);
+interface LeaderboardProps {
+  communityVersion: number | null
+}
 
+
+export default function Leaderboard({communityVersion} : LeaderboardProps) {
+  const [leaderboard, setLeaderBoard] = useState<any>(null);
+  
+  
   const fetchLeaderBoard = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -24,11 +30,11 @@ export default function Leaderboard() {
       console.log(err);
     }
   };
-
+  
   useEffect(() => {
-    fetchLeaderBoard();
-  }, []);
-
+  fetchLeaderBoard();
+  }, [communityVersion]);
+ 
   const getRankBadgeStyle = (rank: number) => {
     if (rank === 1) {
       return {
@@ -62,11 +68,13 @@ export default function Leaderboard() {
   const currentUserId = leaderboard?.currentUserId;
 
   const currentUserRow = currentUserId
-    ? rows.find((item: any) => item.id === currentUserId)
+    ? rows.find((item: any) => Number(item.id) === Number(currentUserId))
     : undefined;
 
   const renderLeaderboardRow = (item: any, isPinnedUser = false) => {
     const rankBadge = getRankBadgeStyle(Number(item.rank));
+
+  
 
     return (
       <div

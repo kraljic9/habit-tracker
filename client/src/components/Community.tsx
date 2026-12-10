@@ -54,7 +54,7 @@ function Community() {
                 </div>
 
                 <div style={{ animationDelay: "100ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-1 min-w-0">
-                    <Leaderboard />
+                    <Leaderboard communityVersion={communityVersion} />
                 </div>
 
                 <div style={{ animationDelay: "150ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-3 min-w-0">
