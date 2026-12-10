@@ -60,8 +60,7 @@ function Community() {
                 <div style={{ animationDelay: "150ms" }} className="animate-habitly-enter sm:col-span-2 lg:col-span-3 min-w-0">
                     <GroupChallenges
                         communityVersion={communityVersion}
-                        onChallengeCreated={() => setCommunityVersion((prev) => (prev ?? 0) + 1)}
-                    />
+/>
                 </div>
             </div>
         </DashboardLayout>
