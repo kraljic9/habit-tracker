@@ -44,36 +44,35 @@ export default function HabitBrakedown({
                 {categories.map((cat) => (
                     <div
                         key={cat.name}
-                        className="flex items-center justify-between gap-2.5 sm:gap-3 text-sm min-w-0"
+                        className="grid grid-cols-[auto_5.25rem_minmax(2rem,5rem)] sm:grid-cols-[auto_5.75rem_minmax(2.5rem,5.5rem)] items-center justify-between gap-2 sm:gap-3 text-sm"
                     >
                         {/* Category Pill Badge */}
                         <span
-                            className={`w-24 sm:w-28 text-center px-2.5 sm:px-3 py-1 rounded-full text-xs font-medium shrink-0 truncate ${cat.badgeStyle}`}
+                            className={`w-24 sm:w-28 text-center px-2.5 sm:px-3 py-1 rounded-full text-xs font-medium truncate ${cat.badgeStyle}`}
                         >
                             {cat.name}
                         </span>
 
-                        {/* Streak count & Progress Bar */}
-                        <div className="flex items-center justify-end gap-2 sm:gap-3 flex-1 min-w-0">
-                            <span
-                                style={{ color: "var(--text-secondary)" }}
-                                className="w-16 sm:w-[4.5rem] justify-end font-medium flex items-center gap-1 whitespace-nowrap text-xs sm:text-sm tabular-nums shrink-0"
-                            >
-                                🔥 {cat.streak} {cat.streak === 1 ? 'Day' : 'Days'}
-                            </span>
+                        {/* Streak Count */}
+                        <span
+                            style={{ color: "var(--text-secondary)" }}
+                            className="font-medium flex items-center justify-end gap-1 whitespace-nowrap text-xs sm:text-sm tabular-nums"
+                        >
+                            🔥 {cat.streak} {cat.streak === 1 ? 'Day' : 'Days'}
+                        </span>
 
+                        {/* Progress Bar */}
+                        <div
+                            style={{ backgroundColor: "var(--bg-child)" }}
+                            className="w-full rounded-full h-2 overflow-hidden"
+                        >
                             <div
-                                style={{ backgroundColor: "var(--bg-child)" }}
-                                className="flex-1 max-w-14 sm:max-w-20 rounded-full h-2 overflow-hidden min-w-8"
-                            >
-                                <div
-                                    style={{
-                                        backgroundColor: "var(--accent-primary)",
-                                        width: `${Math.min(100, (cat.streak / 30) * 100)}%`,
-                                    }}
-                                    className="h-full rounded-full transition-all duration-300"
-                                />
-                            </div>
+                                style={{
+                                    backgroundColor: "var(--accent-primary)",
+                                    width: `${Math.min(100, (cat.streak / 30) * 100)}%`,
+                                }}
+                                className="h-full rounded-full transition-all duration-300"
+                            />
                         </div>
                     </div>
                 ))}
