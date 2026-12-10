@@ -1,6 +1,6 @@
 interface StreakCardProps {
-    streakCount: number;
-    largestStreak: number;
+    streakCount?: number;
+    largestStreak?: number;
 }
 
 export default function StreakCard({ streakCount, largestStreak }: StreakCardProps) {
@@ -14,7 +14,7 @@ export default function StreakCard({ streakCount, largestStreak }: StreakCardPro
                 borderColor: "var(--border-card)",
                 color: "var(--text-primary)",
             }}
-            className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between transition-colors"
+            className="h-full border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between transition-colors"
         >
             <h3
                 style={{ color: "var(--text-secondary)" }}

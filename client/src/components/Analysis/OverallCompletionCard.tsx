@@ -20,7 +20,7 @@ export default function OverallCompletionCard({ monthlyRate }: overallCompletion
                 backgroundColor: "var(--bg-card)",
                 borderColor: "var(--border-card)",
             }}
-            className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors flex items-center justify-between gap-4"
+            className="h-full border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors flex items-center justify-between gap-4"
         >
             <div>
                 <h4

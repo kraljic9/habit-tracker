@@ -15,7 +15,7 @@ export default function WeeklyProgressCard({ weeklyScore }: WeeklyProgressCardPr
                 borderColor: "var(--border-card)",
                 color: "var(--text-primary)",
             }}
-            className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between transition-colors"
+            className="h-full border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg flex flex-col justify-between transition-colors"
         >
             <h3
                 style={{ color: "var(--text-secondary)" }}
@@ -24,7 +24,7 @@ export default function WeeklyProgressCard({ weeklyScore }: WeeklyProgressCardPr
                 Weekly Average Progress
             </h3>
 
-            <div className="my-2.5 sm:my-3">
+            <div className="my-auto py-2.5 sm:py-3">
                 <div className="flex flex-wrap items-baseline gap-1.5 mb-2.5">
                     <span
                         style={{ color: "var(--text-primary)" }}
