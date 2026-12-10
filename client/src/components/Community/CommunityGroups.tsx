@@ -99,7 +99,7 @@ export default function CommunityGroups({
                 borderColor: "var(--border-card)",
                 color: "var(--text-primary)",
             }}
-            className="border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors"
+            className="h-full flex flex-col border p-4 sm:p-5 lg:p-6 rounded-2xl shadow-lg transition-colors"
         >
             <div className="mb-3.5 sm:mb-4">
                 <h3
@@ -116,7 +116,7 @@ export default function CommunityGroups({
                 </p>
             </div>
 
-            <div className="space-y-2.5 sm:space-y-3">
+            <div className="flex-1 flex flex-col justify-between gap-2.5 sm:gap-3">
                 {groupData?.groups?.map((group: any) => {
                     const badgeStyle =
                         categoryGroups[group.slug]?.containerStyle ||
@@ -125,7 +125,7 @@ export default function CommunityGroups({
                     return (
                         <div
                             key={group.group_title}
-                            className={`${badgeStyle} flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-sm`}
+                            className={`${badgeStyle} flex-1 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-sm`}
                         >
                             <div className="min-w-0">
                                 <h4 className="text-xs sm:text-sm font-semibold tracking-wide truncate">
