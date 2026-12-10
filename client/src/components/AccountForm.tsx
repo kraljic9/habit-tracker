@@ -1,49 +1,88 @@
-import { useState } from "react"
-import type { User } from "../types"
+import { useState } from "react";
+import type { LoginPayload } from "../types";
 
-interface AccountProps {
-    isOpen: boolean,
-    onClose: () => void,
-    onAddUser: (newUser: User) => void,
-    onLogInUser: (credentials: { username: string; password: string }) => void;
+export interface RegisterPayload {
+    name: string;
+    username: string;
+    email: string;
+    password: string;
 }
 
-export default function AccountForm({isOpen, onClose, onAddUser, onLogInUser}: AccountProps) {
+interface AccountProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onAddUser: (newUser: RegisterPayload) => Promise<boolean> | boolean;
+    onLogInUser: (credentials: LoginPayload) => Promise<boolean> | boolean;
+}
 
-    const [name, setName] = useState<string>('');
-    const [userName, setUserName] = useState<string>('');
-    const [password, setPassword] = useState<string>('');
-    const [confirmPassword, setConfirmPassword] = useState<string>('');
-    const [email, setEmail] = useState<string>('');
-
+export default function AccountForm({ isOpen, onClose, onAddUser, onLogInUser }: AccountProps) {
+    const [name, setName] = useState<string>("");
+    const [userName, setUserName] = useState<string>("");
+    const [password, setPassword] = useState<string>("");
+    const [confirmPassword, setConfirmPassword] = useState<string>("");
+    const [email, setEmail] = useState<string>("");
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [isLoggingIn, setIsLoggingIn] = useState<boolean>(true);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const resetForm = () => {
+        setName("");
+        setUserName("");
+        setPassword("");
+        setConfirmPassword("");
+        setEmail("");
+        setErrorMessage(null);
+    };
 
-        // Basic check for registration mode
+    const handleClose = () => {
+        if (isSubmitting) return;
+        resetForm();
+        onClose();
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setErrorMessage(null);
+
         if (!isLoggingIn && password !== confirmPassword) {
-            alert("Passwords do not match!");
+            setErrorMessage("Passwords do not match.");
             return;
         }
 
-        const newUser: User = {
-            id: Date.now(),
-            name: name,
-            username: userName,
-            email: email,
-            password: password,
-            createdAt: new Date().toISOString(),
-            totalStreak: 0,
-        };
+        setIsSubmitting(true);
+        try {
+            if (!isLoggingIn) {
+                const ok = await onAddUser({
+                    name,
+                    username: userName,
+                    email,
+                    password,
+                });
 
-        if (!isLoggingIn) {
-            onAddUser(newUser);
-        } else {
-            onLogInUser({ username: userName, password: password });
+                if (ok !== false) {
+                    resetForm();
+                    onClose();
+                } else {
+                    setErrorMessage("Registration failed. Check your details and try again.");
+                }
+            } else {
+                const ok = await onLogInUser({
+                    username: userName,
+                    password,
+                });
+
+                if (ok !== false) {
+                    resetForm();
+                    onClose();
+                } else {
+                    setErrorMessage("Invalid username or password.");
+                }
+            }
+        } catch (err: any) {
+            setErrorMessage(err?.response?.data?.error || "Something went wrong.");
+        } finally {
+            setIsSubmitting(false);
         }
-
-        onClose();
     };
 
     if (!isOpen) return null;
@@ -58,14 +97,14 @@ export default function AccountForm({isOpen, onClose, onAddUser, onLogInUser}: A
                 }}
                 className="border p-5 sm:p-6 md:p-7 rounded-2xl w-full max-w-md sm:max-w-lg shadow-2xl relative my-auto max-h-[90vh] overflow-y-auto transition-colors"
             >
-
                 {/* Close Button */}
                 <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleClose}
+                    disabled={isSubmitting}
                     aria-label="Close modal"
                     style={{ color: "var(--text-secondary)" }}
-                    className="absolute top-4 right-4 sm:top-5 sm:right-5 hover:opacity-80 p-1 rounded-lg transition-opacity cursor-pointer"
+                    className="absolute top-4 right-4 sm:top-5 sm:right-5 hover:opacity-80 p-1 rounded-lg transition-opacity cursor-pointer disabled:opacity-50"
                 >
                     ✕
                 </button>
@@ -76,6 +115,15 @@ export default function AccountForm({isOpen, onClose, onAddUser, onLogInUser}: A
                 >
                     {isLoggingIn ? "Login" : "Register"}
                 </h3>
+
+                {errorMessage && (
+                    <div
+                        role="alert"
+                        className="mb-4 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs sm:text-sm text-red-500 dark:text-red-300"
+                    >
+                        {errorMessage}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 sm:gap-4">
                     {!isLoggingIn && (
@@ -191,13 +239,20 @@ export default function AccountForm({isOpen, onClose, onAddUser, onLogInUser}: A
 
                     <button
                         type="submit"
+                        disabled={isSubmitting}
                         style={{
                             backgroundColor: "var(--accent-primary)",
                             color: "var(--text-on-accent)",
                         }}
-                        className="mt-3 sm:mt-4 hover:opacity-90 font-semibold py-2.5 sm:py-3 rounded-xl transition-all active:scale-98 cursor-pointer text-sm sm:text-base shadow-sm"
+                        className="mt-3 sm:mt-4 hover:opacity-90 font-semibold py-2.5 sm:py-3 rounded-xl transition-all active:scale-98 cursor-pointer text-sm sm:text-base shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                        {isLoggingIn ? "Login now" : "Register now"}
+                        {isSubmitting
+                            ? isLoggingIn
+                                ? "Logging in..."
+                                : "Registering..."
+                            : isLoggingIn
+                              ? "Login now"
+                              : "Register now"}
                     </button>
                 </form>
 
@@ -210,7 +265,10 @@ export default function AccountForm({isOpen, onClose, onAddUser, onLogInUser}: A
                             Don&apos;t have an account?{" "}
                             <button
                                 type="button"
-                                onClick={() => setIsLoggingIn(false)}
+                                onClick={() => {
+                                    setErrorMessage(null);
+                                    setIsLoggingIn(false);
+                                }}
                                 style={{ color: "var(--accent-primary)" }}
                                 className="hover:underline cursor-pointer font-semibold"
                             >
@@ -222,7 +280,10 @@ export default function AccountForm({isOpen, onClose, onAddUser, onLogInUser}: A
                             Already have an account?{" "}
                             <button
                                 type="button"
-                                onClick={() => setIsLoggingIn(true)}
+                                onClick={() => {
+                                    setErrorMessage(null);
+                                    setIsLoggingIn(true);
+                                }}
                                 style={{ color: "var(--accent-primary)" }}
                                 className="hover:underline cursor-pointer font-semibold"
                             >

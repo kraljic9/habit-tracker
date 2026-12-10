@@ -106,39 +106,50 @@ export function DashboardLayout({
     return () => window.removeEventListener("storage", handleStorageChange);
   }, [isLogedIn, triggerSessionExpired]);
 
-  const handleAddUser = async (newUser: User) => {
-    try {
-      const response = await axios.post(
-        `${API_BASE_URL}/api/register/user`,
-        newUser
-      );
-      const { token, user } = response.data;
+  const handleAddUser = async (
+  newUser: Omit<User, "id" | "createdAt" | "totalStreak"> & { password: string }
+): Promise<boolean> => {
+  try {
+    const response = await axios.post(
+      `${API_BASE_URL}/api/register/user`,
+      newUser
+    );
+    const { token, user } = response.data;
+    if (token) {
       localStorage.setItem("token", token);
-      localStorage.setItem("currentUser", JSON.stringify(user));
-      setCurrentUser(user);
-      setIsLogedIn(true);
-      setIsAccountModelOpen(false);
-    } catch (err) {
-      console.error("Registration failed", err);
     }
-  };
+    localStorage.setItem("currentUser", JSON.stringify(user));
+    setCurrentUser(user);
+    setIsLogedIn(true);
+    setIsAccountModelOpen(false);
+    return true;
+  } catch (err: any) {
+    console.error("Registration failed", err);
+    alert(err?.response?.data?.error || "Registration failed");
+    return false;
+  }
+};
 
-  const handleLoginUser = async (payload: LoginPayload) => {
-    try {
-      const response = await axios.post(
-        `${API_BASE_URL}/api/login/user`,
-        payload
-      );
-      const { token, user } = response.data;
+const handleLoginUser = async (payload: LoginPayload): Promise<boolean> => {
+  try {
+    const response = await axios.post(
+      `${API_BASE_URL}/api/login/user`,
+      payload
+    );
+    const { token, user } = response.data;
+    if (token) {
       localStorage.setItem("token", token);
-      localStorage.setItem("currentUser", JSON.stringify(user));
-      setCurrentUser(user);
-      setIsLogedIn(true);
-      setIsAccountModelOpen(false);
-    } catch (err) {
-      alert("Invalid username or password");
     }
-  };
+    localStorage.setItem("currentUser", JSON.stringify(user));
+    setCurrentUser(user);
+    setIsLogedIn(true);
+    setIsAccountModelOpen(false);
+    return true;
+  } catch (err) {
+    alert("Invalid username or password");
+    return false;
+  }
+};
 
   return (
     <div
