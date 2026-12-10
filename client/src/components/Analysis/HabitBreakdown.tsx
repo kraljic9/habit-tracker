@@ -57,7 +57,7 @@ export default function HabitBrakedown({
                         <div className="flex items-center justify-end gap-2 sm:gap-3 flex-1 min-w-0">
                             <span
                                 style={{ color: "var(--text-secondary)" }}
-                                className="font-medium flex items-center gap-1 whitespace-nowrap text-xs sm:text-sm tabular-nums shrink-0"
+                                className="w-16 sm:w-[4.5rem] justify-end font-medium flex items-center gap-1 whitespace-nowrap text-xs sm:text-sm tabular-nums shrink-0"
                             >
                                 🔥 {cat.streak} {cat.streak === 1 ? 'Day' : 'Days'}
                             </span>
