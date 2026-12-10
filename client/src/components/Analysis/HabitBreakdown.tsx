@@ -52,7 +52,7 @@ export default function HabitBrakedown({
 
                             <div
                                 style={{ color: "var(--text-secondary)" }}
-                                className="flex items-center gap-1 whitespace-nowrap text-xs sm:text-sm font-medium tabular-nums shrink-0"
+                                className="w-[4.75rem] sm:w-[5.25rem] flex items-center justify-start gap-1 whitespace-nowrap text-xs sm:text-sm font-medium tabular-nums shrink-0"
                             >
                                 <span>🔥</span>
                                 <span>{cat.streak}</span>
